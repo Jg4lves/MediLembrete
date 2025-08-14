@@ -21,9 +21,12 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+        working-directory: med_lembrete_app
 
       - name: Analyze project source
         run: flutter analyze
+        working-directory: med_lembrete_app
 
       - name: Run tests
         run: flutter test
+        working-directory: med_lembrete_app
