@@ -1,10 +1,14 @@
-name: Dart
+# Este workflow usa actions que não são certificadas pelo GitHub.
+# Elas são fornecidas por terceiros e são governadas por
+# termos de serviço, política de privacidade e documentação de suporte separados.
+
+name: Flutter CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main","dev" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main","dev" ]
 
 jobs:
   build:
@@ -13,16 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dart-lang/setup-dart@v2
+      - uses: subosito/flutter-action@v2 
 
       - name: Install dependencies
         run: flutter pub get
-        working-directory: med_lembrete_app
-
-      - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed .
-        working-directory: med_lembrete_app
 
       - name: Analyze project source
-        run: dart analyze
-        working-directory: med_lembrete_app
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
