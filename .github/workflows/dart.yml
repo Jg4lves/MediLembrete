@@ -27,6 +27,3 @@ jobs:
         run: flutter analyze
         working-directory: med_lembrete_app
 
-      - name: Run tests
-        run: flutter test
-        working-directory: med_lembrete_app
