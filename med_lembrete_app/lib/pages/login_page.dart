@@ -3,6 +3,8 @@ import 'package:med_lembrete_app/widgets/login_background.dart';
 import 'package:med_lembrete_app/widgets/login_buttom.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
 import 'package:med_lembrete_app/pages/register_page.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:med_lembrete_app/core/models/user.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,6 +15,56 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
+
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _login() {
+    final user = User(
+      name: '',
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
+
+    if (!user.isValidEmail()) {
+      Fluttertoast.showToast(
+        msg: "E-mail inválido",
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return;
+    }
+
+    if (!user.isValidPassword()) {
+      Fluttertoast.showToast(
+        msg: "Senha inválida. Mínimo 8 caracteres",
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+      return;
+    }
+
+    Fluttertoast.showToast(
+      msg: "Login realizado com sucesso!",
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: ColorsDesign.buttom,
+      textColor: Colors.white,
+      fontSize: 16.0,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -74,6 +126,7 @@ class _LoginPageState extends State<LoginPage> {
                         Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: TextField(
+                            controller: _emailController,
                             decoration: InputDecoration(
                               labelText: 'E-mail',
                               labelStyle: TextStyle(fontSize: 14),
@@ -89,6 +142,7 @@ class _LoginPageState extends State<LoginPage> {
                         Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: TextField(
+                            controller: _passwordController,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
                               labelText: 'Senha',
@@ -104,8 +158,8 @@ class _LoginPageState extends State<LoginPage> {
                                   _obscurePassword
                                       ? Icons.visibility_off
                                       : Icons.visibility,
-                                      color: ColorsDesign.txt,
-                                      size: 18,
+                                  color: ColorsDesign.txt,
+                                  size: 18,
                                 ),
                                 onPressed: () {
                                   setState(() {
@@ -120,7 +174,7 @@ class _LoginPageState extends State<LoginPage> {
                         LoginButton(
                           text: 'Entrar',
                           icon: Icons.login,
-                          onPressed: () {},
+                          onPressed: _login,
                         ),
                         SizedBox(height: 20),
                       ],
