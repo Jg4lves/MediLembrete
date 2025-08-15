@@ -4,6 +4,7 @@ import 'package:med_lembrete_app/widgets/login_buttom.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:med_lembrete_app/core/models/user.dart';
+import 'package:med_lembrete_app/pages/register_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -103,6 +104,12 @@ class LoginPageState extends State<LoginPage> {
                             SizedBox(width: 5),
                             GestureDetector(
                               onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => RegisterPage(),
+                                  ),
+                                );
                               },
                               child: Text(
                                 'Cadastre-se',
