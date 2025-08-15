@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/login_background.dart';
 import 'package:med_lembrete_app/widgets/login_buttom.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
-import 'package:med_lembrete_app/pages/register_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:med_lembrete_app/core/models/user.dart';
 
@@ -10,10 +9,10 @@ class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  _LoginPageState createState() => _LoginPageState();
+  LoginPageState createState() => LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class LoginPageState extends State<LoginPage> {
   bool _obscurePassword = true;
 
   final TextEditingController _emailController = TextEditingController();
@@ -104,12 +103,6 @@ class _LoginPageState extends State<LoginPage> {
                             SizedBox(width: 5),
                             GestureDetector(
                               onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => RegisterPage(),
-                                  ),
-                                );
                               },
                               child: Text(
                                 'Cadastre-se',
