@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/login_background.dart';
-import 'package:med_lembrete_app/widgets/login_buttom.dart';
+import 'package:med_lembrete_app/widgets/login_button.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:med_lembrete_app/pages/home_page.dart';
 import 'package:med_lembrete_app/core/models/user.dart';
 import 'package:med_lembrete_app/pages/register_page.dart';
 
@@ -59,9 +60,15 @@ class LoginPageState extends State<LoginPage> {
       msg: "Login realizado com sucesso!",
       toastLength: Toast.LENGTH_LONG,
       gravity: ToastGravity.BOTTOM,
-      backgroundColor: ColorsDesign.buttom,
+      backgroundColor: ColorsDesign.button,
       textColor: Colors.white,
       fontSize: 16.0,
+    );
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => HomePage(),
+      ),
     );
   }
 

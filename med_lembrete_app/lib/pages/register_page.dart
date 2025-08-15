@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/login_background.dart';
-import 'package:med_lembrete_app/widgets/login_buttom.dart';
+import 'package:med_lembrete_app/widgets/login_button.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
 import 'package:med_lembrete_app/pages/login_page.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -17,10 +17,11 @@ class RegisterPageState extends State<RegisterPage> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-   final TextEditingController _emailController = TextEditingController();
-   final TextEditingController _passwordController = TextEditingController();
-   final TextEditingController _confirmPasswordController = TextEditingController();
-     final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
 
   @override
   void dispose() {
@@ -38,7 +39,10 @@ class RegisterPageState extends State<RegisterPage> {
       password: _passwordController.text,
     );
 
-    if(_emailController.text.isEmpty || _passwordController.text.isEmpty || _confirmPasswordController.text.isEmpty || _nameController.text.isEmpty) {
+    if (_emailController.text.isEmpty ||
+        _passwordController.text.isEmpty ||
+        _confirmPasswordController.text.isEmpty ||
+        _nameController.text.isEmpty) {
       Fluttertoast.showToast(
         msg: "Todos os campos são obrigatórios",
         toastLength: Toast.LENGTH_LONG,
@@ -71,7 +75,7 @@ class RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    if( _passwordController.text != _confirmPasswordController.text) {
+    if (_passwordController.text != _confirmPasswordController.text) {
       Fluttertoast.showToast(
         msg: "As senhas não coincidem",
         toastLength: Toast.LENGTH_LONG,
@@ -82,7 +86,7 @@ class RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    if(!user.isValidName()) {
+    if (!user.isValidName()) {
       Fluttertoast.showToast(
         msg: "Nome inválido. Mínimo 3 caracteres",
         toastLength: Toast.LENGTH_LONG,
@@ -97,9 +101,13 @@ class RegisterPageState extends State<RegisterPage> {
       msg: "Cadastro realizado com sucesso!",
       toastLength: Toast.LENGTH_LONG,
       gravity: ToastGravity.BOTTOM,
-      backgroundColor: ColorsDesign.buttom,
+      backgroundColor: ColorsDesign.button,
       textColor: Colors.white,
       fontSize: 16.0,
+    );
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => LoginPage()),
     );
   }
 
@@ -259,9 +267,12 @@ class RegisterPageState extends State<RegisterPage> {
                           ),
                         ),
                         SizedBox(height: 40),
-                        LoginButton(text: 'Cadastrar', onPressed: () {
-                          _register();
-                        }),
+                        LoginButton(
+                          text: 'Cadastrar',
+                          onPressed: () {
+                            _register();
+                          },
+                        ),
                         SizedBox(height: 20),
                       ],
                     ),
