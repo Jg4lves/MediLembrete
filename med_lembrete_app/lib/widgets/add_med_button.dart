@@ -26,7 +26,7 @@ class AddMedButton extends StatelessWidget {
         children: [
           if (icon != null) ...[
             Icon(icon, color: Colors.white, size: 25),
-            SizedBox(width: 8)
+            SizedBox(width: 8),
           ],
           Text(text, style: const TextStyle(color: Colors.white, fontSize: 16)),
         ],

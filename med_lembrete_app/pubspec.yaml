@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   fluttertoast: ^8.2.4
+  flutter_animate: ^4.5.0
 
 dev_dependencies:
   flutter_test:
