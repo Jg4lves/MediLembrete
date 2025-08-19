@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
+import 'package:med_lembrete_app/widgets/sidebar.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -10,34 +11,59 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> {
+  bool _isSidebarVisible = false;
+
+  void _toggleSidebar() {
+    setState(() {
+      _isSidebarVisible = !_isSidebarVisible;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Header()),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Expanded(
-            child: Center(
-                child: Text(
-                'Você ainda não cadastrou nenhum\nmedicamento.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              Header(onMenuPressed: _toggleSidebar), // cabeçalho
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          'Você ainda não cadastrou nenhum\nmedicamento.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: AddMedButton(
+                        text: 'Adicionar Medicamento',
+                        icon: Icons.add_circle_outline,
+                        onPressed: () {},
+                      ),
+                    ),
+                  ],
                 ),
-            ),
-            ),
-            Padding(
-            padding: const EdgeInsets.only(bottom: 20), // espaço da borda inferior
-            child: AddMedButton(
-                text: 'Adicionar Medicamento',
-                icon: Icons.add_circle_outline,
-                onPressed: () {},
-            ),
-            ),
+              ),
+            ],
+          ),
+          Sidebar(
+            visible: _isSidebarVisible,
+            onClose: () {
+              setState(() {
+                _isSidebarVisible = false;
+              });
+            },
+          ),
         ],
-        ),
       ),
     );
   }
 }
+
