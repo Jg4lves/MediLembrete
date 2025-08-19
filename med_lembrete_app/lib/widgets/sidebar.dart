@@ -79,7 +79,7 @@ class _SidebarState extends State<Sidebar> {
       leading: Icon(icon, color: Colors.white, size: 26),
       title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 18)),
       tileColor: isSelected
-          ? Colors.white.withOpacity(0.2)
+          ? Colors.white.withValues(alpha: 0.2)
           : Colors.transparent,
       onTap: () {
         setState(() {
