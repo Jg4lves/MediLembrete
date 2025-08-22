@@ -33,39 +33,39 @@ class _SidebarState extends State<Sidebar> {
                 top: 0,
                 bottom: 0,
                 left: 0,
-                child: Material(
-                  elevation: 8,
-                  child: Container(
-                    width: maxWidth,
-                    color: ColorsDesign.sidebar,
-                    child: ListView(
-                      children: [
-                        _buildProfileItem(
-                          "https://example.com/foto.jpg",
-                          "Jose Luiz",
-                          "jose@email.com",
+                child:
+                    Material(
+                          elevation: 8,
+                          child: Container(
+                            width: maxWidth,
+                            color: ColorsDesign.sidebar,
+                            child: ListView(
+                              children: [
+                                _buildProfileItem(
+                                  "https://example.com/foto.jpg",
+                                  "Jose Luiz",
+                                  "jose@email.com",
+                                ),
+                                const SizedBox(height: 5),
+                                Divider(color: Colors.grey[300], thickness: 1),
+                                const SizedBox(height: 5),
+                                _buildItem(
+                                  Icons.medication_rounded,
+                                  "Meus medicamentos",
+                                  1,
+                                ),
+                                _buildItem(Icons.person_outlined, "Perfil", 2),
+                              ],
+                            ),
+                          ),
+                        )
+                        .animate(target: widget.visible ? 1 : 0)
+                        .slideX(
+                          begin: -1,
+                          end: 0,
+                          curve: Curves.easeInOut,
+                          duration: 300.ms,
                         ),
-                        const SizedBox(height: 5),
-                        Divider(
-                          color: Colors.grey[300],
-                          thickness: 1,
-                        ),
-                        const SizedBox(height: 5),
-                        _buildItem(Icons.medication_rounded, "Meus medicamentos", 1),
-                        _buildItem(Icons.person_outlined, "Perfil", 2),
-                      ],
-                    ),
-                  ),
-                )
-                    .animate(
-                      target: widget.visible ? 1 : 0,
-                    )
-                    .slideX(
-                      begin: -1, 
-                      end: 0, 
-                      curve: Curves.easeInOut,
-                      duration: 300.ms,
-                    ),
               ),
             ],
           )
@@ -77,7 +77,10 @@ class _SidebarState extends State<Sidebar> {
 
     return ListTile(
       leading: Icon(icon, color: Colors.white, size: 26),
-      title: Text(label, style: const TextStyle(color: Colors.white, fontSize: 18)),
+      title: Text(
+        label,
+        style: const TextStyle(color: Colors.white, fontSize: 18),
+      ),
       tileColor: isSelected
           ? Colors.white.withValues(alpha: 0.2)
           : Colors.transparent,
