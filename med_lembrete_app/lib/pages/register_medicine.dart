@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/login_button.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
-import 'package:med_lembrete_app/pages/login_page.dart';
+import 'package:med_lembrete_app/core/formatters/hour_format.dart';
+import 'package:flutter/services.dart';
+
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 
@@ -19,6 +21,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
   final TextEditingController _dateEndController = TextEditingController();
   final TextEditingController _horarioController = TextEditingController();
 
+  final List<String> _horarios = [];
   bool _isSidebarVisible = false;
   bool _isChecked = false;
   String? _selectedType;
@@ -31,6 +34,27 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
     _dateEndController.dispose();
     _horarioController.dispose();
     super.dispose();
+  }
+
+  void _adicionarHorario(String horario) {
+    final regexHorario = RegExp(r'^([01]?[0-9]|2[0-3]):[0-5][0-9]$');
+
+    if (horario.isEmpty) return;
+
+    if (!regexHorario.hasMatch(horario)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Horário inválido.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _horarios.add(horario);
+      _horarioController.clear();
+    });
   }
 
   void _toggleSidebar() {
@@ -398,8 +422,13 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                               const SizedBox(height: 6),
                               TextField(
                                 controller: _horarioController,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  HorarioInputFormatter(),
+                                ],
                                 decoration: InputDecoration(
-                                  hintText: '08:00',
+                                  hintText: 'HH:MM',
                                   hintStyle: TextStyle(fontSize: 13),
                                   contentPadding: const EdgeInsets.symmetric(
                                     vertical: 10,
@@ -416,6 +445,25 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                                     ),
                                   ),
                                 ),
+                                onSubmitted: _adicionarHorario,
+                              ),
+
+                              const SizedBox(height: 10),
+
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: _horarios.map((horario) {
+                                  return Chip(
+                                    label: Text(horario),
+                                    deleteIcon: Icon(Icons.close, size: 18),
+                                    onDeleted: () {
+                                      setState(() {
+                                        _horarios.remove(horario);
+                                      });
+                                    },
+                                  );
+                                }).toList(),
                               ),
                             ],
                           ),

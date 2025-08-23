@@ -31,10 +31,7 @@ class Header extends StatelessWidget {
           ],
         ),
         SizedBox(height: 10),
-        Divider(
-          color: Colors.grey[300], // cor clarinha
-          thickness: 1, // altura da linha
-        ),
+        Divider(color: Colors.grey[300], thickness: 1),
       ],
     );
   }
