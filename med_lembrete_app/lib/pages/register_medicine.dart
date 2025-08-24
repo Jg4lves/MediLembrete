@@ -146,7 +146,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
-                        value: _selectedType,
+                        initialValue: _selectedType,
                         hint: Text(
                           "Selecione a forma",
                           style: TextStyle(
