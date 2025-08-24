@@ -49,9 +49,7 @@ class HomePageState extends State<HomePage> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(
-                              builder: (context) => RegisterMedicinePage(),
-                            ),
+                            MaterialPageRoute(builder: (_) => const RegisterMedicinePage()),
                           );
                         },
                       ),

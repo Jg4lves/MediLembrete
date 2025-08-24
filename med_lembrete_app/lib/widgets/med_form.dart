@@ -17,10 +17,10 @@ class MedForm extends StatefulWidget {
   });
 
   @override
-  _MedFormState createState() => _MedFormState();
+  MedFormState createState() => MedFormState();
 }
 
-class _MedFormState extends State<MedForm> {
+class MedFormState extends State<MedForm> {
   late TextEditingController _nameController;
   late TextEditingController _dosagemController;
   late TextEditingController _dateBeginController;
@@ -163,7 +163,7 @@ class _MedFormState extends State<MedForm> {
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  value: _selectedType,
+                  initialValue: _selectedType,
                   hint: Text(
                     "Selecione a forma",
                     style: TextStyle(fontSize: 13, color: Colors.grey),
@@ -264,9 +264,10 @@ class _MedFormState extends State<MedForm> {
                             firstDate: DateTime(2000),
                             lastDate: DateTime(2100),
                           );
-                          if (date != null)
+                          if (date != null) {
                             _dateBeginController.text =
                                 "${date.day}/${date.month}/${date.year}";
+                          }
                         },
                       ),
                     ),
@@ -284,9 +285,10 @@ class _MedFormState extends State<MedForm> {
                             firstDate: DateTime(2000),
                             lastDate: DateTime(2100),
                           );
-                          if (date != null)
+                          if (date != null) {
                             _dateEndController.text =
                                 "${date.day}/${date.month}/${date.year}";
+                          }
                         },
                       ),
                     ),

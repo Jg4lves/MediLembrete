@@ -20,7 +20,6 @@ class EditMedicinePageState extends State<EditMedicinePage> {
   }
 
   void _salvarAlteracoes(Map<String, dynamic> dados) {
-    print('Dados editados: $dados');
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
