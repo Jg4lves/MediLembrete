@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
+import 'package:med_lembrete_app/pages/register_medicine.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -26,7 +27,7 @@ class HomePageState extends State<HomePage> {
         children: [
           Column(
             children: [
-              Header(onMenuPressed: _toggleSidebar), // cabeçalho
+              Header(onMenuPressed: _toggleSidebar),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -45,7 +46,14 @@ class HomePageState extends State<HomePage> {
                       child: AddMedButton(
                         text: 'Adicionar Medicamento',
                         icon: Icons.add_circle_outline,
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => RegisterMedicinePage(),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -66,4 +74,3 @@ class HomePageState extends State<HomePage> {
     );
   }
 }
-

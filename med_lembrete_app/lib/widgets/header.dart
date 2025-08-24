@@ -10,7 +10,7 @@ class Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(height: 15),
+        SizedBox(height: 30),
         Row(
           children: [
             IconButton(
@@ -31,10 +31,6 @@ class Header extends StatelessWidget {
           ],
         ),
         SizedBox(height: 10),
-        Divider(
-          color: Colors.grey[300], // cor clarinha
-          thickness: 1, // altura da linha
-        ),
       ],
     );
   }
