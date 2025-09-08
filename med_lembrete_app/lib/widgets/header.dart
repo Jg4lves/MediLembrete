@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
+import 'package:med_lembrete_app/pages/home_page.dart';
 
 class Header extends StatelessWidget {
   final VoidCallback onMenuPressed;
+  final int icon;
+  final bool searchVisible;
 
-  const Header({super.key, required this.onMenuPressed});
+  const Header({super.key, required this.onMenuPressed, this.icon = 0, this.searchVisible = true});
 
   @override
   Widget build(BuildContext context) {
@@ -13,10 +16,22 @@ class Header extends StatelessWidget {
         SizedBox(height: 30),
         Row(
           children: [
-            IconButton(
-              icon: Icon(Icons.menu, color: Colors.black, size: 25),
-              onPressed: onMenuPressed,
-            ),
+            if (icon == 0) ...[
+              IconButton(
+                icon: Icon(Icons.menu, color: Colors.black, size: 25),
+                onPressed: onMenuPressed,
+              ),
+            ] else ...[
+              IconButton(
+                onPressed:  () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const HomePage()),
+                          );
+                        },
+                icon: Icon( Icons.arrow_back, color: Colors.black, size: 25),
+              ),
+            ],
             SizedBox(width: 5),
             Text(
               'MediLembrete',
@@ -27,7 +42,8 @@ class Header extends StatelessWidget {
               ),
             ),
             Spacer(),
-            Icon(Icons.search, color: Colors.black, size: 30),
+            if (searchVisible)
+              Icon(Icons.search, color: Colors.black, size: 30),
           ],
         ),
         SizedBox(height: 10),

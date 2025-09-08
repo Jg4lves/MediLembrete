@@ -73,7 +73,7 @@ class EditMedicinePageState extends State<EditMedicinePage> {
             right: 0,
             child: Container(
               color: Colors.white,
-              child: Header(onMenuPressed: _toggleSidebar),
+              child: Header(onMenuPressed: _toggleSidebar, icon: 1, searchVisible: false),
             ),
           ),
 

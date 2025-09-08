@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:med_lembrete_app/services/med_storage.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
@@ -59,11 +58,11 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                 MedForm(
                   buttonText: 'Cadastrar medicamento',
                   onSubmit: (dados) async {
-                    MedicineStorage.addMed(dados);
-
-                    if (!mounted) return;
-                    Navigator.pop(context, 'Medicamento cadastrado com sucesso!');
-                  }
+                    Navigator.pop(
+                      context,
+                      'Medicamento cadastrado com sucesso!',
+                    );
+                  },
                 ),
               ],
             ),
@@ -75,7 +74,11 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
             right: 0,
             child: Container(
               color: Colors.white,
-              child: Header(onMenuPressed: _toggleSidebar),
+              child: Header(
+                onMenuPressed: _toggleSidebar,
+                icon: 1,
+                searchVisible: false,
+              ),
             ),
           ),
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:med_lembrete_app/pages/edit_medicine.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
@@ -49,7 +50,7 @@ class HomePageState extends State<HomePage> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const RegisterMedicinePage()),
+                            MaterialPageRoute(builder: (_) => const EditMedicinePage()),
                           );
                         },
                       ),
