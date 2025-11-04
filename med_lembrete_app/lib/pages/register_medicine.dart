@@ -59,20 +59,40 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                   buttonText: 'Cadastrar medicamento',
                   onSubmit: (dados) async {
                     final box = Hive.box('medicines');
+
+                    final horariosInput =
+                        dados['horarios'] ?? _horarioController.text;
+                    List<String> horariosList = [];
+
+                    if (horariosInput is String) {
+                      horariosList = horariosInput
+                          .split(',')
+                          .map((h) => h.trim())
+                          .where((h) => h.isNotEmpty)
+                          .toList();
+                    } else if (horariosInput is List) {
+                      horariosList = horariosInput
+                          .map((h) => h.toString().trim())
+                          .where((h) => h.isNotEmpty)
+                          .toList();
+                    }
+
+                    print('>>> Salvando horários: $horariosList');
+
                     await box.add({
                       'nome': dados['nome'] ?? _nameController.text,
                       'dosagem': dados['dosagem'] ?? _dosagemController.text,
-                      'inicio': dados['inicio'] ?? _dateBeginController.text,
-                      'fim': dados['fim'] ?? _dateEndController.text,
-                      'horario': dados['horario'] ?? _horarioController.text,
+                      'inicio':
+                          dados['dataInicio'] ?? _dateBeginController.text,
+                      'fim': dados['dataFim'] ?? _dateEndController.text,
+                      'horario': horariosList,
                     });
 
                     if (context.mounted) {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content:
-                              Text('Medicamento cadastrado com sucesso!'),
+                          content: Text('Medicamento cadastrado com sucesso!'),
                           backgroundColor: Colors.green,
                         ),
                       );

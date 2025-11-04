@@ -100,10 +100,14 @@ class MedFormState extends State<MedForm> {
   }
 
   void _submitForm() {
+    final unidade = _getDosageUnit();
+    final dosagemComUnidade = _dosagemController.text.isNotEmpty
+        ? "${_dosagemController.text} $unidade"
+        : "";
     widget.onSubmit({
       'nome': _nameController.text,
       'tipo': _selectedType,
-      'dosagem': _dosagemController.text,
+      'dosagem': dosagemComUnidade,
       'dataInicio': _dateBeginController.text,
       'dataFim': _dateEndController.text,
       'usoContinuo': _isChecked,
@@ -163,7 +167,7 @@ class MedFormState extends State<MedForm> {
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
-                  initialValue: _selectedType,
+                  value: _selectedType,
                   hint: Text(
                     "Selecione a forma",
                     style: TextStyle(fontSize: 13, color: Colors.grey),

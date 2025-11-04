@@ -5,7 +5,7 @@ import 'package:med_lembrete_app/pages/login_page.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
-  await Hive.openBox('medicines'); 
+  await Hive.openBox('medicines');
   runApp(const MainApp());
 }
 
@@ -14,9 +14,6 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: LoginPage()
-    );
+    return MaterialApp(debugShowCheckedModeBanner: false, home: LoginPage());
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:med_lembrete_app/pages/edit_medicine.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:med_lembrete_app/pages/register_medicine.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -19,8 +21,55 @@ class HomePageState extends State<HomePage> {
     });
   }
 
+  String? _getProximoHorario(dynamic horarios) {
+    if (horarios == null) return null;
+    List<String> listaHorarios = [];
+    if (horarios is String) {
+      listaHorarios = [horarios];
+    } else if (horarios is List) {
+      listaHorarios = horarios.map((h) => h.toString()).toList();
+    }
+
+    if (listaHorarios.isEmpty) return null;
+
+    final now = TimeOfDay.now();
+
+    TimeOfDay? proximo;
+    int? menorDiferenca;
+
+    for (final h in listaHorarios) {
+      final partes = h.split(':');
+      if (partes.length != 2) continue;
+
+      final horas = int.tryParse(partes[0]);
+      final minutos = int.tryParse(partes[1]);
+      if (horas == null || minutos == null) continue;
+
+      final horario = TimeOfDay(hour: horas, minute: minutos);
+
+      final diff = _diferencaEmMinutos(now, horario);
+
+      if (menorDiferenca == null || diff < menorDiferenca) {
+        menorDiferenca = diff;
+        proximo = horario;
+      }
+    }
+
+    if (proximo == null) return null;
+
+    final h = proximo.hour.toString().padLeft(2, '0');
+    final m = proximo.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  int _diferencaEmMinutos(TimeOfDay a, TimeOfDay b) {
+    return (b.hour * 60 + b.minute) - (a.hour * 60 + a.minute);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final medicinesBox = Hive.box('medicines');
+
     return Scaffold(
       body: Stack(
         children: [
@@ -28,32 +77,74 @@ class HomePageState extends State<HomePage> {
             children: [
               Header(onMenuPressed: _toggleSidebar),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Center(
+                child: ValueListenableBuilder(
+                  valueListenable: medicinesBox.listenable(),
+                  builder: (context, Box box, _) {
+                    if (box.isEmpty) {
+                      return const Center(
                         child: Text(
                           'Você ainda não cadastrou nenhum\nmedicamento.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 14),
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
                         ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: box.length,
+                      itemBuilder: (context, index) {
+                        final med = box.getAt(index);
+                        final proximoHorario = _getProximoHorario(
+                          med['horario'],
+                        );
+
+                        return Card(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          child: ListTile(
+                            title: Text(
+                              med['nome'] ?? 'Sem nome',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            subtitle: Text(
+                              proximoHorario != null
+                                  ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                  : 'Sem horário definido',
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () {
+                                box.deleteAt(index);
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: AddMedButton(
+                  text: 'Adicionar Medicamento',
+                  icon: Icons.add_circle_outline,
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const RegisterMedicinePage(),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: AddMedButton(
-                        text: 'Adicionar Medicamento',
-                        icon: Icons.add_circle_outline,
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const EditMedicinePage()),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
+                    );
+                    setState(() {});
+                  },
                 ),
               ),
             ],
