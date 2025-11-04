@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class RegisterMedicinePage extends StatefulWidget {
   const RegisterMedicinePage({super.key});
@@ -42,26 +43,40 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
       body: Stack(
         children: [
           SingleChildScrollView(
-            physics: BouncingScrollPhysics(),
-            padding: EdgeInsets.only(top: 100, bottom: 20),
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.only(top: 100, bottom: 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
+                const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Text(
                     'Cadastro de Medicamento',
                     style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
                   ),
                 ),
-
                 MedForm(
                   buttonText: 'Cadastrar medicamento',
                   onSubmit: (dados) async {
-                    Navigator.pop(
-                      context,
-                      'Medicamento cadastrado com sucesso!',
-                    );
+                    final box = Hive.box('medicines');
+                    await box.add({
+                      'nome': dados['nome'] ?? _nameController.text,
+                      'dosagem': dados['dosagem'] ?? _dosagemController.text,
+                      'inicio': dados['inicio'] ?? _dateBeginController.text,
+                      'fim': dados['fim'] ?? _dateEndController.text,
+                      'horario': dados['horario'] ?? _horarioController.text,
+                    });
+
+                    if (context.mounted) {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content:
+                              Text('Medicamento cadastrado com sucesso!'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
                   },
                 ),
               ],
