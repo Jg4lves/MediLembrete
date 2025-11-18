@@ -49,10 +49,16 @@ class HomePageState extends State<HomePage> {
 
       final diff = _diferencaEmMinutos(now, horario);
 
-      if (menorDiferenca == null || diff < menorDiferenca) {
+      if (diff >= 0 && (menorDiferenca == null || diff < menorDiferenca)) {
         menorDiferenca = diff;
         proximo = horario;
       }
+    }
+
+    if (proximo == null && listaHorarios.isNotEmpty) {
+      final primeiro = listaHorarios.first;
+      final partes = primeiro.split(':');
+      return '${partes[0].padLeft(2, '0')}:${partes[1].padLeft(2, '0')}';
     }
 
     if (proximo == null) return null;
@@ -90,49 +96,71 @@ class HomePageState extends State<HomePage> {
                       );
                     }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: box.length,
-                      itemBuilder: (context, index) {
-                        final med = box.getAt(index);
-                        final proximoHorario = _getProximoHorario(
-                          med['horario'],
-                        );
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            top: 8,
+                            bottom: 4,
+                          ),
+                          child: Text(
+                            'Programação de hoje',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: box.length,
+                            itemBuilder: (context, index) {
+                              final med = box.getAt(index);
+                              final proximoHorario = _getProximoHorario(
+                                med['horario'],
+                              );
 
-                        return Card(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                              return Card(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                elevation: 2,
+                                margin: const EdgeInsets.only(bottom: 12),
+                                child: ListTile(
+                                  title: Text(
+                                    med['nome'] ?? 'Sem nome',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    proximoHorario != null
+                                        ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                        : 'Sem horário definido',
+                                  ),
+                                  trailing: IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () {
+                                      box.deleteAt(index);
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                          elevation: 2,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: ListTile(
-                            title: Text(
-                              med['nome'] ?? 'Sem nome',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                            subtitle: Text(
-                              proximoHorario != null
-                                  ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                  : 'Sem horário definido',
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () {
-                                box.deleteAt(index);
-                              },
-                            ),
-                          ),
-                        );
-                      },
+                        ),
+                      ],
                     );
                   },
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(bottom: 20),
+                padding: const EdgeInsets.only(bottom: 50),
                 child: AddMedButton(
                   text: 'Adicionar Medicamento',
                   icon: Icons.add_circle_outline,

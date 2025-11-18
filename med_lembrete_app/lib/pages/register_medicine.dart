@@ -60,22 +60,10 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                   onSubmit: (dados) async {
                     final box = Hive.box('medicines');
 
-                    final horariosInput =
-                        dados['horarios'] ?? _horarioController.text;
-                    List<String> horariosList = [];
-
-                    if (horariosInput is String) {
-                      horariosList = horariosInput
-                          .split(',')
-                          .map((h) => h.trim())
-                          .where((h) => h.isNotEmpty)
-                          .toList();
-                    } else if (horariosInput is List) {
-                      horariosList = horariosInput
-                          .map((h) => h.toString().trim())
-                          .where((h) => h.isNotEmpty)
-                          .toList();
-                    }
+                    final List<String> horariosList =
+                        (dados['horarios'] as List)
+                            .map((h) => h.toString())
+                            .toList();
 
                     print('>>> Salvando horários: $horariosList');
 

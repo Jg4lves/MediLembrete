@@ -100,6 +100,10 @@ class MedFormState extends State<MedForm> {
   }
 
   void _submitForm() {
+    final textoHorario = _horarioController.text.trim();
+    if (textoHorario.isNotEmpty) {
+      _adicionarHorario(textoHorario);
+    }
     final unidade = _getDosageUnit();
     final dosagemComUnidade = _dosagemController.text.isNotEmpty
         ? "${_dosagemController.text} $unidade"
