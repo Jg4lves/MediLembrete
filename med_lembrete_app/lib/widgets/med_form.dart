@@ -99,7 +99,33 @@ class MedFormState extends State<MedForm> {
     }
   }
 
+  bool _isFormValid() {
+    if (_nameController.text.trim().isEmpty) return false;
+    if (_selectedType == null) return false;
+    if (_dosagemController.text.trim().isEmpty) return false;
+
+    if (!_isChecked) {
+      if (_dateBeginController.text.trim().isEmpty) return false;
+      if (_dateEndController.text.trim().isEmpty) return false;
+    }
+
+    if (_horarios.isEmpty) return false;
+
+    return true;
+  }
+
+
   void _submitForm() {
+    if (!_isFormValid()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Preencha todos os campos obrigatórios"),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
     final textoHorario = _horarioController.text.trim();
     if (textoHorario.isNotEmpty) {
       _adicionarHorario(textoHorario);
@@ -334,17 +360,41 @@ class MedFormState extends State<MedForm> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 6),
-                TextField(
-                  controller: _horarioController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    HorarioInputFormatter(),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _horarioController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          HorarioInputFormatter(),
+                        ],
+                        decoration: _inputDecoration(hint: 'HH:MM'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      onPressed: () =>
+                          _adicionarHorario(_horarioController.text),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: ColorsDesign.txt,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                        minimumSize: Size(0, 48),
+                      ),
+                      child: const Icon(
+                        Icons.add,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+                    ),
                   ],
-                  decoration: _inputDecoration(hint: 'HH:MM'),
-                  onSubmitted: _adicionarHorario,
                 ),
                 const SizedBox(height: 10),
+
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
