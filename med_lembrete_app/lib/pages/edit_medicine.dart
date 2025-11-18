@@ -2,9 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 class EditMedicinePage extends StatefulWidget {
-  const EditMedicinePage({super.key});
+  final int index;
+  final Map<String, dynamic> dados;
+
+
+  const EditMedicinePage({
+    super.key,
+    required this.index,
+    required this.dados,
+  });
 
   @override
   EditMedicinePageState createState() => EditMedicinePageState();
@@ -19,27 +28,31 @@ class EditMedicinePageState extends State<EditMedicinePage> {
     });
   }
 
-  void _salvarAlteracoes(Map<String, dynamic> dados) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Medicamento atualizado com sucesso!'),
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
+void _salvarAlteracoes(Map<String, dynamic> dados) {
+  final box = Hive.box('medicines');
+
+  final List horariosList = List.from(dados['horarios'] ?? []);
+
+  final Map<String, dynamic> objetoParaSalvar = {
+    ...dados,
+    'horario': horariosList,   
+    'horarios': horariosList,  
+  };
+
+  box.putAt(widget.index, objetoParaSalvar);
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Medicamento atualizado com sucesso!'),
+      duration: Duration(seconds: 2),
+    ),
+  );
+
+  Navigator.pop(context);
+}
 
   @override
   Widget build(BuildContext context) {
-    final Map<String, dynamic> dadosIniciais = {
-      'nome': 'Paracetamol',
-      'dosagem': '500',
-      'tipo': 'Comprimido',
-      'dataInicio': '01/08/2025',
-      'dataFim': '10/08/2025',
-      'usoContinuo': false,
-      'horarios': ['08:00', '20:00'],
-    };
-
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Stack(
@@ -59,7 +72,10 @@ class EditMedicinePageState extends State<EditMedicinePage> {
                 ),
                 MedForm(
                   buttonText: 'Salvar alterações',
-                  dadosIniciais: dadosIniciais,
+                  dadosIniciais: {
+                    ...widget.dados,
+                    'horarios': widget.dados['horarios'] ?? widget.dados['horario'] ?? [],
+                  },
                   onSubmit: _salvarAlteracoes,
                 ),
               ],
