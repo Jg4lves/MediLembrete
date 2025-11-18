@@ -7,7 +7,12 @@ class Header extends StatelessWidget {
   final int icon;
   final bool searchVisible;
 
-  const Header({super.key, required this.onMenuPressed, this.icon = 0, this.searchVisible = true});
+  const Header({
+    super.key,
+    required this.onMenuPressed,
+    this.icon = 0,
+    this.searchVisible = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +28,13 @@ class Header extends StatelessWidget {
               ),
             ] else ...[
               IconButton(
-                onPressed:  () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const HomePage()),
-                          );
-                        },
-                icon: Icon( Icons.arrow_back, color: Colors.black, size: 25),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HomePage()),
+                  );
+                },
+                icon: Icon(Icons.arrow_back, color: Colors.black, size: 25),
               ),
             ],
             SizedBox(width: 5),

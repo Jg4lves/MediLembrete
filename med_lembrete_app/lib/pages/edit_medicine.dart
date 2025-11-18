@@ -20,7 +20,6 @@ class EditMedicinePageState extends State<EditMedicinePage> {
   }
 
   void _salvarAlteracoes(Map<String, dynamic> dados) {
-
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Medicamento atualizado com sucesso!'),
@@ -73,7 +72,11 @@ class EditMedicinePageState extends State<EditMedicinePage> {
             right: 0,
             child: Container(
               color: Colors.white,
-              child: Header(onMenuPressed: _toggleSidebar, icon: 1, searchVisible: false),
+              child: Header(
+                onMenuPressed: _toggleSidebar,
+                icon: 1,
+                searchVisible: false,
+              ),
             ),
           ),
 

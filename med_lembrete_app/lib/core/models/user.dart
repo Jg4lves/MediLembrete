@@ -15,7 +15,7 @@ class User {
   }
 
   bool isValidPassword() {
-    return password.length >= 8; // regra simples, pode adicionar mais
+    return password.length >= 8;
   }
 
   bool isValidUser() {
