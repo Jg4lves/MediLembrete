@@ -38,7 +38,7 @@ class MedFormState extends State<MedForm> {
       text: widget.dadosIniciais?['nome'],
     );
     _dosagemController = TextEditingController(
-      text: widget.dadosIniciais?['dosagem'],
+      text: widget.dadosIniciais?['dosagem']?.split(" ").first, 
     );
     _dateBeginController = TextEditingController(
       text: widget.dadosIniciais?['dataInicio'],

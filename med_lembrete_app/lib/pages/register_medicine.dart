@@ -66,13 +66,15 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                             .toList();
 
                     await box.add({
-                      'nome': dados['nome'] ?? _nameController.text,
-                      'dosagem': dados['dosagem'] ?? _dosagemController.text,
-                      'inicio':
-                          dados['dataInicio'] ?? _dateBeginController.text,
-                      'fim': dados['dataFim'] ?? _dateEndController.text,
-                      'horario': horariosList,
+                      'nome': dados['nome'],
+                      'tipo': dados['tipo'],             
+                      'dosagem': dados['dosagem'],      
+                      'dataInicio': dados['dataInicio'], 
+                      'dataFim': dados['dataFim'],        
+                      'usoContinuo': dados['usoContinuo'],
+                      'horario': horariosList,           
                     });
+
 
                     if (context.mounted) {
                       Navigator.pop(context);

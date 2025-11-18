@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:med_lembrete_app/pages/register_medicine.dart';
+import 'package:med_lembrete_app/pages/edit_medicine.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
@@ -149,6 +150,17 @@ class HomePageState extends State<HomePage> {
                                       box.deleteAt(index);
                                     },
                                   ),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditMedicinePage(
+                                          index: index,
+                                          dados: med,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                               );
                             },
