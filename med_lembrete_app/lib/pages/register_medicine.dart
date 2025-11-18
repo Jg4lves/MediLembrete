@@ -65,8 +65,6 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                             .map((h) => h.toString())
                             .toList();
 
-                    print('>>> Salvando horários: $horariosList');
-
                     await box.add({
                       'nome': dados['nome'] ?? _nameController.text,
                       'dosagem': dados['dosagem'] ?? _dosagemController.text,
