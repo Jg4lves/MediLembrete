@@ -8,12 +8,7 @@ class EditMedicinePage extends StatefulWidget {
   final int index;
   final Map<String, dynamic> dados;
 
-
-  const EditMedicinePage({
-    super.key,
-    required this.index,
-    required this.dados,
-  });
+  const EditMedicinePage({super.key, required this.index, required this.dados});
 
   @override
   EditMedicinePageState createState() => EditMedicinePageState();
@@ -28,28 +23,28 @@ class EditMedicinePageState extends State<EditMedicinePage> {
     });
   }
 
-void _salvarAlteracoes(Map<String, dynamic> dados) {
-  final box = Hive.box('medicines');
+  void _salvarAlteracoes(Map<String, dynamic> dados) {
+    final box = Hive.box('medicines');
 
-  final List horariosList = List.from(dados['horarios'] ?? []);
+    final List horariosList = List.from(dados['horarios'] ?? []);
 
-  final Map<String, dynamic> objetoParaSalvar = {
-    ...dados,
-    'horario': horariosList,   
-    'horarios': horariosList,  
-  };
+    final Map<String, dynamic> objetoParaSalvar = {
+      ...dados,
+      'horario': horariosList,
+      'horarios': horariosList,
+    };
 
-  box.putAt(widget.index, objetoParaSalvar);
+    box.putAt(widget.index, objetoParaSalvar);
 
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(
-      content: Text('Medicamento atualizado com sucesso!'),
-      duration: Duration(seconds: 2),
-    ),
-  );
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Medicamento atualizado com sucesso!'),
+        duration: Duration(seconds: 2),
+      ),
+    );
 
-  Navigator.pop(context);
-}
+    Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +69,10 @@ void _salvarAlteracoes(Map<String, dynamic> dados) {
                   buttonText: 'Salvar alterações',
                   dadosIniciais: {
                     ...widget.dados,
-                    'horarios': widget.dados['horarios'] ?? widget.dados['horario'] ?? [],
+                    'horarios':
+                        widget.dados['horarios'] ??
+                        widget.dados['horario'] ??
+                        [],
                   },
                   onSubmit: _salvarAlteracoes,
                 ),

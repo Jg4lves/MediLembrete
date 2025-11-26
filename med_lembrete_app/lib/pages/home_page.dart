@@ -73,6 +73,20 @@ class HomePageState extends State<HomePage> {
     return (b.hour * 60 + b.minute) - (a.hour * 60 + a.minute);
   }
 
+  DateTime? parseDate(String? data) {
+    if (data == null || data.trim().isEmpty) return null;
+    try {
+      final partes = data.split('/');
+      if (partes.length != 3) return null;
+      final dia = int.parse(partes[0]);
+      final mes = int.parse(partes[1]);
+      final ano = int.parse(partes[2]);
+      return DateTime(ano, mes, dia);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final medicinesBox = Hive.box('medicines');
@@ -87,6 +101,55 @@ class HomePageState extends State<HomePage> {
                 child: ValueListenableBuilder(
                   valueListenable: medicinesBox.listenable(),
                   builder: (context, Box box, _) {
+                    final medicamentosValidos = box.values.where((med) {
+                      final now = TimeOfDay.now();
+                      final hoje = DateTime.now();
+                      final horarios = med['horario'];
+
+                      final inicio = parseDate(med['dataInicio']);
+                      final fim = parseDate(med['dataFim']);
+                      final usoContinuo = med['usoContinuo'] == true;
+
+                      if (!usoContinuo) {
+                        if (inicio != null && hoje.isBefore(inicio)) {
+                          return false;
+                        }
+                        if (fim != null && hoje.isAfter(fim)) {
+                          return false;
+                        }
+                      }
+
+                      if (horarios == null) return false;
+
+                      List<String> lista;
+                      if (horarios is String) {
+                        lista = [horarios];
+                      } else if (horarios is List) {
+                        lista = horarios.map((h) => h.toString()).toList();
+                      } else {
+                        return false;
+                      }
+
+                      for (final h in lista) {
+                        final partes = h.split(':');
+                        if (partes.length != 2) continue;
+
+                        final horas = int.tryParse(partes[0]);
+                        final minutos = int.tryParse(partes[1]);
+                        if (horas == null || minutos == null) continue;
+
+                        final horario = TimeOfDay(hour: horas, minute: minutos);
+
+                        if ((horario.hour > now.hour) ||
+                            (horario.hour == now.hour &&
+                                horario.minute >= now.minute)) {
+                          return true;
+                        }
+                      }
+
+                      return false;
+                    }).toList();
+
                     if (box.isEmpty) {
                       return const Center(
                         child: Text(
@@ -118,9 +181,9 @@ class HomePageState extends State<HomePage> {
                         Expanded(
                           child: ListView.builder(
                             padding: const EdgeInsets.all(16),
-                            itemCount: box.length,
-                            itemBuilder: (context, index) {
-                              final med = box.getAt(index);
+                            itemCount: medicamentosValidos.length,
+                            itemBuilder: (context, i) {
+                              final med = medicamentosValidos[i];
                               final proximoHorario = _getProximoHorario(
                                 med['horario'],
                               );
@@ -147,19 +210,27 @@ class HomePageState extends State<HomePage> {
                                   trailing: IconButton(
                                     icon: const Icon(Icons.delete_outline),
                                     onPressed: () {
-                                      box.deleteAt(index);
+                                      final index = box.values.toList().indexOf(
+                                        med,
+                                      );
+                                      if (index != -1) box.deleteAt(index);
                                     },
                                   ),
                                   onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => EditMedicinePage(
-                                          index: index,
-                                          dados: med,
-                                        ),
-                                      ),
+                                    final index = box.values.toList().indexOf(
+                                      med,
                                     );
+                                    if (index != -1) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => EditMedicinePage(
+                                            index: index,
+                                            dados: med,
+                                          ),
+                                        ),
+                                      );
+                                    }
                                   },
                                 ),
                               );
