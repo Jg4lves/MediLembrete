@@ -1,0 +1,195 @@
+import 'package:flutter/material.dart';
+import 'package:med_lembrete_app/widgets/header.dart';
+import 'package:med_lembrete_app/widgets/sidebar.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  File? _image;
+  bool _isSidebarVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final box = Hive.box('profile');
+    final path = box.get('photo');
+    if (path != null) {
+      _image = File(path);
+    }
+  }
+
+  Future pickImage() async {
+    final pickedFile = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+    );
+
+    if (pickedFile == null) return;
+
+    final directory = await getApplicationDocumentsDirectory();
+    final savedImage = await File(
+      pickedFile.path,
+    ).copy('${directory.path}/profile.jpg');
+
+    final box = Hive.box('profile');
+    box.put('photo', savedImage.path);
+
+    setState(() => _image = savedImage);
+  }
+
+  void _toggleSidebar() {
+    setState(() => _isSidebarVisible = !_isSidebarVisible);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              Header(onMenuPressed: _toggleSidebar),
+
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 20),
+
+                      GestureDetector(
+                        onTap: pickImage,
+                        child: Stack(
+                          children: [
+                            CircleAvatar(
+                              radius: 60,
+                              backgroundImage: _image != null
+                                  ? FileImage(_image!)
+                                  : const AssetImage('assets/images/user.png')
+                                        as ImageProvider,
+                            ),
+
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.blue,
+                                  shape: BoxShape.circle,
+                                ),
+                                padding: const EdgeInsets.all(6),
+                                child: const Icon(
+                                  Icons.edit,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      const Text(
+                        "Jose Luiz",
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      const Text(
+                        "jose@email.com",
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      _editableCard(
+                        icon: Icons.person,
+                        title: "Nome",
+                        value: "Jose Luiz",
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      _editableCard(
+                        icon: Icons.email,
+                        title: "Email",
+                        value: "jose@email.com",
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      _editableCard(
+                        icon: Icons.lock,
+                        title: "Senha",
+                        value: "********",
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () {},
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: const BorderSide(color: Colors.red),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            "Sair",
+                            style: TextStyle(fontSize: 16, color: Colors.red),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          Sidebar(
+            visible: _isSidebarVisible,
+            onClose: () => setState(() => _isSidebarVisible = false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _editableCard({
+    required IconData icon,
+    required String title,
+    required String value,
+  }) {
+    return Card(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: 3,
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(value),
+        trailing: const Icon(Icons.edit, color: Colors.blue),
+        onTap: () {},
+      ),
+    );
+  }
+}
