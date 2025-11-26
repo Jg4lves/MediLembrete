@@ -6,6 +6,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   await Hive.openBox('medicines');
+  await Hive.openBox('profile');
   runApp(const MainApp());
 }
 

@@ -3,6 +3,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
 import 'package:med_lembrete_app/pages/home_page.dart';
 import 'package:med_lembrete_app/pages/medicines_page.dart';
+import 'package:med_lembrete_app/pages/profile_page.dart';
+import 'dart:io';
+import 'package:hive/hive.dart';
 
 class Sidebar extends StatefulWidget {
   final bool visible;
@@ -44,7 +47,7 @@ class _SidebarState extends State<Sidebar> {
                             child: ListView(
                               children: [
                                 _buildProfileItem(
-                                  "https://example.com/foto.jpg",
+                                  Hive.box('profile').get('photo'),
                                   "Jose Luiz",
                                   "jose@email.com",
                                 ),
@@ -112,19 +115,27 @@ class _SidebarState extends State<Sidebar> {
             );
             break;
           case 3:
-            Navigator.pushNamed(context, "/perfil");
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfilePage()),
+            );
             break;
         }
       },
     );
   }
 
-  Widget _buildProfileItem(String imageUrl, String name, String email) {
+  Widget _buildProfileItem(String? imagePath, String name, String email) {
+    ImageProvider imageProvider;
+
+    if (imagePath != null) {
+      imageProvider = FileImage(File(imagePath));
+    } else {
+      imageProvider = const AssetImage('assets/images/user.png');
+    }
+
     return ListTile(
-      leading: CircleAvatar(
-        radius: 30,
-        backgroundImage: NetworkImage(imageUrl),
-      ),
+      leading: CircleAvatar(radius: 30, backgroundImage: imageProvider),
       title: Text(
         name,
         style: const TextStyle(
