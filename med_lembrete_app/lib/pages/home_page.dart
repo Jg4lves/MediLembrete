@@ -87,6 +87,10 @@ class HomePageState extends State<HomePage> {
     }
   }
 
+  bool _inicializado = false;
+
+  Set<int> _cardsAtivos = {};
+
   @override
   Widget build(BuildContext context) {
     final medicinesBox = Hive.box('medicines');
@@ -150,6 +154,16 @@ class HomePageState extends State<HomePage> {
                       return false;
                     }).toList();
 
+                    if (!_inicializado) {
+                      _cardsAtivos = Set<int>.from(
+                        List.generate(
+                          medicamentosValidos.length,
+                          (index) => index,
+                        ),
+                      );
+                      _inicializado = true;
+                    }
+
                     if (box.isEmpty) {
                       return const Center(
                         child: Text(
@@ -189,32 +203,65 @@ class HomePageState extends State<HomePage> {
                               );
 
                               return Card(
+                                color: _cardsAtivos.contains(i)
+                                    ? Colors.blue.shade50
+                                    : Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 elevation: 2,
                                 margin: const EdgeInsets.only(bottom: 12),
                                 child: ListTile(
-                                  title: Text(
-                                    med['nome'] ?? 'Sem nome',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
+                                  title: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.access_time,
+                                        size: 30,
+                                        color: Colors.blueGrey,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              med['nome'] ?? 'Sem nome',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                            Text(
+                                              proximoHorario != null
+                                                  ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                                  : 'Sem horário definido',
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  subtitle: Text(
-                                    proximoHorario != null
-                                        ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                        : 'Sem horário definido',
-                                  ),
-                                  trailing: IconButton(
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () {
-                                      final index = box.values.toList().indexOf(
-                                        med,
-                                      );
-                                      if (index != -1) box.deleteAt(index);
+                                  trailing: GestureDetector(
+                                    onTap: () {
+                                      setState(() {
+                                        if (_cardsAtivos.contains(i)) {
+                                          _cardsAtivos.remove(i);
+                                        } else {
+                                          _cardsAtivos.add(i);
+                                        }
+                                      });
                                     },
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      child: Icon(
+                                        Icons.circle_notifications_rounded,
+                                        size: 35,
+                                        color: _cardsAtivos.contains(i)
+                                            ? Colors.blue.shade700
+                                            : Colors.blueGrey,
+                                      ),
+                                    ),
                                   ),
                                   onTap: () {
                                     final index = box.values.toList().indexOf(

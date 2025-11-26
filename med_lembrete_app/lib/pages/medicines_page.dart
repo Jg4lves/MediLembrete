@@ -75,8 +75,7 @@ class MedicinesPageState extends State<MedicinesPage> {
               const Padding(
                 padding: EdgeInsets.only(left: 16, right: 16, top: 8),
                 child: Align(
-                  alignment:
-                      Alignment.centerLeft,
+                  alignment: Alignment.centerLeft,
                   child: Text(
                     'Meus Medicamentos',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -241,12 +240,5 @@ class MedicinesPageState extends State<MedicinesPage> {
         ],
       ),
     );
-  }
-
-  String _formatarHorarios(dynamic horarios) {
-    if (horarios == null) return 'Não informado';
-    if (horarios is String) return horarios;
-    if (horarios is List) return horarios.join(', ');
-    return '';
   }
 }
