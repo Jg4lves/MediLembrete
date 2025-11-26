@@ -51,13 +51,17 @@ class _SidebarState extends State<Sidebar> {
                                 const SizedBox(height: 5),
                                 Divider(color: Colors.grey[300], thickness: 1),
                                 const SizedBox(height: 5),
-                                _buildItem(Icons.access_alarm , "Programação de hoje", 1),
+                                _buildItem(
+                                  Icons.access_alarm,
+                                  "Programação de hoje",
+                                  1,
+                                ),
                                 _buildItem(
                                   Icons.medication_rounded,
                                   "Meus medicamentos",
                                   2,
                                 ),
-                                _buildItem(Icons.person_outlined, "Perfil",3),
+                                _buildItem(Icons.person_outlined, "Perfil", 3),
                               ],
                             ),
                           ),
@@ -97,19 +101,15 @@ class _SidebarState extends State<Sidebar> {
         switch (index) {
           case 1:
             Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const HomePage(),
-                      ),
-                    );
+              context,
+              MaterialPageRoute(builder: (_) => const HomePage()),
+            );
             break;
           case 2:
             Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MedicinesPage(),
-                      ),
-                    );
+              context,
+              MaterialPageRoute(builder: (_) => const MedicinesPage()),
+            );
             break;
           case 3:
             Navigator.pushNamed(context, "/perfil");
