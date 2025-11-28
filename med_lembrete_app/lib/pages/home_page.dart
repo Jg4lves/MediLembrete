@@ -130,7 +130,7 @@ class HomePageState extends State<HomePage> {
                         final medicamentosValidos = box.values.where((med) {
                           final now = TimeOfDay.now();
                           final hoje = DateTime.now();
-                          final horarios = med['horario'];
+                          final horarios = med['horarios'];
 
                           final inicio = parseDate(med['dataInicio']);
                           final fim = parseDate(med['dataFim']);
@@ -223,7 +223,7 @@ class HomePageState extends State<HomePage> {
                                 itemBuilder: (context, i) {
                                   final med = medicamentosValidos[i];
                                   final proximoHorario =
-                                      _getProximoHorario(med['horario']);
+                                      _getProximoHorario(med['horarios']);
 
                                   return Card(
                                     color: _cardsAtivos.contains(i)
