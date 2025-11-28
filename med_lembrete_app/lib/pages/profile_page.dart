@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -17,15 +18,42 @@ class _ProfilePageState extends State<ProfilePage> {
   File? _image;
   bool _isSidebarVisible = false;
 
+  late Box userBox;
+  late String name;
+  late String email;
+
   @override
   void initState() {
     super.initState();
+    _loadUserData();
+  }
 
-    final box = Hive.box('profile');
-    final path = box.get('photo');
-    if (path != null) {
-      _image = File(path);
+  Future _loadUserData() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null) return;
+
+    final uid = currentUser.uid;
+
+    userBox = await Hive.openBox('user_$uid');
+
+    name = userBox.get(
+      'name',
+      defaultValue: currentUser.displayName ?? "Sem nome",
+    );
+    email = userBox.get(
+      'email',
+      defaultValue: currentUser.email ?? "sem@email",
+    );
+
+    final photoPath = userBox.get('photo');
+    if (photoPath != null) {
+      setState(() {
+        _image = File(photoPath);
+      });
     }
+
+    setState(() {});
   }
 
   Future pickImage() async {
@@ -36,18 +64,22 @@ class _ProfilePageState extends State<ProfilePage> {
     if (pickedFile == null) return;
 
     final directory = await getApplicationDocumentsDirectory();
-    final savedImage = await File(
-      pickedFile.path,
-    ).copy('${directory.path}/profile.jpg');
+    final savedImage = await File(pickedFile.path).copy(
+      '${directory.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
 
-    final box = Hive.box('profile');
-    box.put('photo', savedImage.path);
+    userBox.put('photo', savedImage.path);
 
     setState(() => _image = savedImage);
   }
 
   void _toggleSidebar() {
     setState(() => _isSidebarVisible = !_isSidebarVisible);
+  }
+
+  Future _logout() async {
+    await FirebaseAuth.instance.signOut();
+    Navigator.pushReplacementNamed(context, "/login");
   }
 
   @override
@@ -83,7 +115,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               bottom: 0,
                               right: 0,
                               child: Container(
-                                decoration: BoxDecoration(
+                                decoration: const BoxDecoration(
                                   color: Colors.blue,
                                   shape: BoxShape.circle,
                                 ),
@@ -101,9 +133,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
                       const SizedBox(height: 20),
 
-                      const Text(
-                        "Jose Luiz",
-                        style: TextStyle(
+                      Text(
+                        name,
+                        style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
@@ -111,9 +143,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
                       const SizedBox(height: 8),
 
-                      const Text(
-                        "jose@email.com",
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                      Text(
+                        email,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.grey,
+                        ),
                       ),
 
                       const SizedBox(height: 40),
@@ -121,15 +156,15 @@ class _ProfilePageState extends State<ProfilePage> {
                       _editableCard(
                         icon: Icons.person,
                         title: "Nome",
-                        value: "Jose Luiz",
+                        value: name,
                       ),
 
                       const SizedBox(height: 12),
 
                       _editableCard(
                         icon: Icons.email,
-                        title: "Email",
-                        value: "jose@email.com",
+                        title: "E-mail",
+                        value: email,
                       ),
 
                       const SizedBox(height: 12),
@@ -145,7 +180,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
-                          onPressed: () {},
+                          onPressed: _logout,
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             side: const BorderSide(color: Colors.red),

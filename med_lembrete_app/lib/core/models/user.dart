@@ -1,9 +1,9 @@
-class User {
+class UserModel {
   final String name;
   final String email;
   final String password;
 
-  User({required this.name, required this.email, required this.password});
+  UserModel({required this.name, required this.email, required this.password});
 
   bool isValidName() {
     return name.trim().isNotEmpty && name.length >= 3;

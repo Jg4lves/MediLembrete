@@ -3,6 +3,8 @@ import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class RegisterMedicinePage extends StatefulWidget {
   const RegisterMedicinePage({super.key});
@@ -12,22 +14,20 @@ class RegisterMedicinePage extends StatefulWidget {
 }
 
 class RegisterMedicinePageState extends State<RegisterMedicinePage> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _dosagemController = TextEditingController();
-  final TextEditingController _dateBeginController = TextEditingController();
-  final TextEditingController _dateEndController = TextEditingController();
-  final TextEditingController _horarioController = TextEditingController();
-
   bool _isSidebarVisible = false;
 
   @override
-  void dispose() {
-    _nameController.dispose();
-    _dosagemController.dispose();
-    _dateBeginController.dispose();
-    _dateEndController.dispose();
-    _horarioController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _abrirHiveDoUsuario();
+  }
+
+  Future<void> _abrirHiveDoUsuario() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user != null) {
+      await Hive.openBox("medicines_${user.uid}");
+    }
   }
 
   void _toggleSidebar() {
@@ -55,25 +55,47 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                     style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
                   ),
                 ),
+
                 MedForm(
                   buttonText: 'Cadastrar medicamento',
                   onSubmit: (dados) async {
-                    final box = Hive.box('medicines');
+                    final user = FirebaseAuth.instance.currentUser;
+
+                    if (user == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Erro: usuário não autenticado"),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+
+                    final box = Hive.box("medicines_${user.uid}");
 
                     final List<String> horariosList =
                         (dados['horarios'] as List)
                             .map((h) => h.toString())
                             .toList();
 
-                    await box.add({
+                    final medicamento = {
                       'nome': dados['nome'],
                       'tipo': dados['tipo'],
                       'dosagem': dados['dosagem'],
                       'dataInicio': dados['dataInicio'],
                       'dataFim': dados['dataFim'],
                       'usoContinuo': dados['usoContinuo'],
-                      'horario': horariosList,
-                    });
+                      'horarios': horariosList,
+                      'createdAt': DateTime.now().toIso8601String(),
+                    };
+
+                    await box.add(medicamento);
+
+                    await FirebaseFirestore.instance
+                        .collection("users")
+                        .doc(user.uid)
+                        .collection("medicines")
+                        .add(medicamento);
 
                     if (context.mounted) {
                       Navigator.pop(context);
@@ -107,9 +129,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
           Sidebar(
             visible: _isSidebarVisible,
             onClose: () {
-              setState(() {
-                _isSidebarVisible = false;
-              });
+              setState(() => _isSidebarVisible = false);
             },
           ),
         ],

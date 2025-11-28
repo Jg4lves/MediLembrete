@@ -3,6 +3,7 @@ import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class EditMedicinePage extends StatefulWidget {
   final int index;
@@ -24,7 +25,8 @@ class EditMedicinePageState extends State<EditMedicinePage> {
   }
 
   void _salvarAlteracoes(Map<String, dynamic> dados) {
-    final box = Hive.box('medicines');
+    final user = FirebaseAuth.instance.currentUser;
+    final box = Hive.box('medicines_${user!.uid}');
 
     final List horariosList = List.from(dados['horarios'] ?? []);
 

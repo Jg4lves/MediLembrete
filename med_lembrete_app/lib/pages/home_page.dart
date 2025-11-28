@@ -5,6 +5,7 @@ import 'package:med_lembrete_app/pages/edit_medicine.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -93,7 +94,8 @@ class HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final medicinesBox = Hive.box('medicines');
+    final user = FirebaseAuth.instance.currentUser;
+    final medicinesBox = Hive.box('medicines_${user!.uid}');
 
     return Scaffold(
       body: Stack(
