@@ -164,8 +164,10 @@ class HomePageState extends State<HomePage> {
                             final minutos = int.tryParse(partes[1]);
                             if (horas == null || minutos == null) continue;
 
-                            final horario =
-                                TimeOfDay(hour: horas, minute: minutos);
+                            final horario = TimeOfDay(
+                              hour: horas,
+                              minute: minutos,
+                            );
 
                             if ((horario.hour > now.hour) ||
                                 (horario.hour == now.hour &&
@@ -192,8 +194,10 @@ class HomePageState extends State<HomePage> {
                             child: Text(
                               'Você ainda não cadastrou nenhum\nmedicamento.',
                               textAlign: TextAlign.center,
-                              style:
-                                  TextStyle(fontSize: 16, color: Colors.grey),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                              ),
                             ),
                           );
                         }
@@ -222,8 +226,9 @@ class HomePageState extends State<HomePage> {
                                 itemCount: medicamentosValidos.length,
                                 itemBuilder: (context, i) {
                                   final med = medicamentosValidos[i];
-                                  final proximoHorario =
-                                      _getProximoHorario(med['horarios']);
+                                  final proximoHorario = _getProximoHorario(
+                                    med['horarios'],
+                                  );
 
                                   return Card(
                                     color: _cardsAtivos.contains(i)
@@ -233,8 +238,7 @@ class HomePageState extends State<HomePage> {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     elevation: 2,
-                                    margin:
-                                        const EdgeInsets.only(bottom: 12),
+                                    margin: const EdgeInsets.only(bottom: 12),
                                     child: ListTile(
                                       title: Row(
                                         children: [
@@ -288,17 +292,20 @@ class HomePageState extends State<HomePage> {
                                         ),
                                       ),
                                       onTap: () {
-                                        final index =
-                                            box.values.toList().indexOf(med);
+                                        final index = box.values
+                                            .toList()
+                                            .indexOf(med);
 
                                         if (index != -1) {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
-                                              builder: (_) =>
-                                                  EditMedicinePage(
+                                              builder: (_) => EditMedicinePage(
                                                 index: index,
-                                                dados: Map<String, dynamic>.from(med),
+                                                dados:
+                                                    Map<String, dynamic>.from(
+                                                      med,
+                                                    ),
                                               ),
                                             ),
                                           );

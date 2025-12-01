@@ -6,6 +6,7 @@ import 'package:med_lembrete_app/pages/medicines_page.dart';
 import 'package:med_lembrete_app/pages/profile_page.dart';
 import 'dart:io';
 import 'package:hive/hive.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class Sidebar extends StatefulWidget {
   final bool visible;
@@ -20,6 +21,49 @@ class Sidebar extends StatefulWidget {
 class _SidebarState extends State<Sidebar> {
   final double maxWidth = 275;
   int _selectedIndex = 0;
+  File? _image;
+  late Box userBox;
+  String name = "Carregando...";
+  String email = "Carregando...";
+
+  Future _loadUserData() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+
+    if (currentUser == null) return;
+
+    final uid = currentUser.uid;
+
+    userBox = await Hive.openBox('user_$uid');
+
+    name = userBox.get(
+      'name',
+      defaultValue: currentUser.displayName ?? "Sem nome",
+    );
+    email = userBox.get(
+      'email',
+      defaultValue: currentUser.email ?? "sem@email",
+    );
+
+    final photoPath = userBox.get('photo');
+    if (photoPath != null) {
+      setState(() {
+        _image = File(photoPath);
+      });
+    }
+
+    setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    await _loadUserData();
+    setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +90,7 @@ class _SidebarState extends State<Sidebar> {
                             color: ColorsDesign.sidebar,
                             child: ListView(
                               children: [
-                                _buildProfileItem(
-                                  Hive.box('profile').get('photo'),
-                                  "Jose Luiz",
-                                  "jose@email.com",
-                                ),
+                                _buildProfileItem(_image?.path, name, email),
                                 const SizedBox(height: 5),
                                 Divider(color: Colors.grey[300], thickness: 1),
                                 const SizedBox(height: 5),
