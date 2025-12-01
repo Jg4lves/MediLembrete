@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
+import 'package:med_lembrete_app/widgets/edit_profile.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -57,6 +58,21 @@ class _ProfilePageState extends State<ProfilePage> {
     setState(() {});
   }
 
+  void _editField({
+    required String title,
+    required String currentValue,
+    required Function(String) onSave,
+  }) {
+    showDialog(
+      context: context,
+      builder: (_) => EditProfileDialog(
+        title: title,
+        initialValue: currentValue,
+        onSave: onSave,
+      ),
+    );
+  }
+
   Future pickImage() async {
     final pickedFile = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -93,7 +109,7 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           Column(
             children: [
-              Header(onMenuPressed: _toggleSidebar),
+              Header(onMenuPressed: _toggleSidebar, searchVisible: false),
 
               Expanded(
                 child: SingleChildScrollView(
@@ -227,7 +243,54 @@ class _ProfilePageState extends State<ProfilePage> {
         title: Text(title),
         subtitle: Text(value),
         trailing: const Icon(Icons.edit, color: Colors.blue),
-        onTap: () {},
+        onTap: () {
+          if (title == "Nome") {
+            _editField(
+              title: "Nome",
+              currentValue: name,
+              onSave: (novoNome) async {
+                setState(() => name = novoNome);
+                userBox.put('name', novoNome);
+
+                final user = FirebaseAuth.instance.currentUser;
+                await user?.updateDisplayName(novoNome);
+              },
+            );
+          }
+
+          if (title == "E-mail") {
+            _editField(
+              title: "E-mail",
+              currentValue: email,
+              onSave: (novoEmail) async {
+                setState(() => email = novoEmail);
+                userBox.put('email', novoEmail);
+
+                final user = FirebaseAuth.instance.currentUser;
+                try {
+                  await user?.updateEmail(novoEmail);
+                } catch (e) {
+                  debugPrint("Erro ao atualizar email: $e");
+                }
+              },
+            );
+          }
+
+          if (title == "Senha") {
+            _editField(
+              title: "Senha",
+              currentValue: "",
+              onSave: (novaSenha) async {
+                final user = FirebaseAuth.instance.currentUser;
+                try {
+                  await user?.updatePassword(novaSenha);
+                } catch (e) {
+                  debugPrint("Erro ao atualizar senha: $e");
+                }
+              },
+            );
+          }
+        },
       ),
     );
   }
