@@ -18,6 +18,9 @@ class HomePageState extends State<HomePage> {
   bool _isSidebarVisible = false;
   bool _inicializado = false;
   Set<int> _cardsAtivos = {};
+  bool mostrandoBusca = false;
+  String searchQuery = '';
+  final TextEditingController searchController = TextEditingController();
 
   Future<Box> _abrirBox() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -122,12 +125,54 @@ class HomePageState extends State<HomePage> {
             children: [
               Column(
                 children: [
-                  Header(onMenuPressed: _toggleSidebar),
+                  Header(
+                    onMenuPressed: _toggleSidebar,
+                    onSearchPressed: () {
+                      setState(() {
+                        mostrandoBusca = !mostrandoBusca;
+
+                        if (!mostrandoBusca) {
+                          searchQuery = '';
+                          searchController.clear();
+                        }
+                      });
+                    },
+                  ),
+
+                  if (mostrandoBusca)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        controller: searchController,
+                        decoration: InputDecoration(
+                          hintText: "Buscar medicamento...",
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onChanged: (value) {
+                          setState(() {
+                            searchQuery = value.toLowerCase();
+                          });
+                        },
+                      ),
+                    ),
+
                   Expanded(
                     child: ValueListenableBuilder(
                       valueListenable: medicinesBox.listenable(),
                       builder: (context, Box box, _) {
                         final medicamentosValidos = box.values.where((med) {
+                          final nome = (med['nome'] ?? '')
+                              .toString()
+                              .toLowerCase();
+
+                          if (searchQuery.isNotEmpty &&
+                              !nome.contains(searchQuery)) {
+                            return false;
+                          }
+
                           final now = TimeOfDay.now();
                           final hoje = DateTime.now();
                           final horarios = med['horarios'];
@@ -158,16 +203,13 @@ class HomePageState extends State<HomePage> {
 
                           for (final h in lista) {
                             final partes = h.split(':');
-                            if (partes.length != 2) continue;
-
                             final horas = int.tryParse(partes[0]);
                             final minutos = int.tryParse(partes[1]);
+
                             if (horas == null || minutos == null) continue;
 
                             final horario = TimeOfDay(
-                              hour: horas,
-                              minute: minutos,
-                            );
+                                hour: horas, minute: minutos);
 
                             if ((horario.hour > now.hour) ||
                                 (horario.hour == now.hour &&
@@ -182,9 +224,7 @@ class HomePageState extends State<HomePage> {
                         if (!_inicializado) {
                           _cardsAtivos = Set<int>.from(
                             List.generate(
-                              medicamentosValidos.length,
-                              (index) => index,
-                            ),
+                                medicamentosValidos.length, (index) => index),
                           );
                           _inicializado = true;
                         }
@@ -202,125 +242,57 @@ class HomePageState extends State<HomePage> {
                           );
                         }
 
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                top: 8,
-                                bottom: 4,
-                              ),
-                              child: Text(
-                                'Programação de hoje',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: ListView.builder(
-                                padding: const EdgeInsets.all(16),
-                                itemCount: medicamentosValidos.length,
-                                itemBuilder: (context, i) {
-                                  final med = medicamentosValidos[i];
-                                  final proximoHorario = _getProximoHorario(
-                                    med['horarios'],
-                                  );
+                        return ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: medicamentosValidos.length,
+                          itemBuilder: (context, i) {
+                            final med = medicamentosValidos[i];
+                            final proximoHorario =
+                                _getProximoHorario(med['horarios']);
 
-                                  return Card(
-                                    color: _cardsAtivos.contains(i)
-                                        ? Colors.blue.shade50
-                                        : Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    elevation: 2,
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    child: ListTile(
-                                      title: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.access_time,
-                                            size: 30,
-                                            color: Colors.blueGrey,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  med['nome'] ?? 'Sem nome',
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 16,
-                                                  ),
-                                                ),
-                                                Text(
-                                                  proximoHorario != null
-                                                      ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                                      : 'Sem horário definido',
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      trailing: GestureDetector(
-                                        onTap: () {
-                                          setState(() {
-                                            if (_cardsAtivos.contains(i)) {
-                                              _cardsAtivos.remove(i);
-                                            } else {
-                                              _cardsAtivos.add(i);
-                                            }
-                                          });
-                                        },
-                                        child: Container(
-                                          padding: const EdgeInsets.all(6),
-                                          child: Icon(
-                                            Icons.circle_notifications_rounded,
-                                            size: 35,
-                                            color: _cardsAtivos.contains(i)
-                                                ? Colors.blue.shade700
-                                                : Colors.blueGrey,
-                                          ),
+                            return Card(
+                              color: _cardsAtivos.contains(i)
+                                  ? Colors.blue.shade50
+                                  : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 2,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: ListTile(
+                                title: Text(
+                                  med['nome'] ?? 'Sem nome',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                subtitle: Text(proximoHorario != null
+                                    ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                    : 'Sem horário definido'),
+                                onTap: () {
+                                  final index =
+                                      box.values.toList().indexOf(med);
+                                  if (index != -1) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditMedicinePage(
+                                          index: index,
+                                          dados: Map<String, dynamic>.from(med),
                                         ),
                                       ),
-                                      onTap: () {
-                                        final index = box.values
-                                            .toList()
-                                            .indexOf(med);
-
-                                        if (index != -1) {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => EditMedicinePage(
-                                                index: index,
-                                                dados:
-                                                    Map<String, dynamic>.from(
-                                                      med,
-                                                    ),
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                    ),
-                                  );
+                                    );
+                                  }
                                 },
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         );
                       },
                     ),
                   ),
+
                   Padding(
                     padding: const EdgeInsets.only(bottom: 50),
                     child: AddMedButton(
@@ -339,6 +311,7 @@ class HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+
               Sidebar(
                 visible: _isSidebarVisible,
                 onClose: () {

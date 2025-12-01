@@ -18,6 +18,9 @@ class MedicinesPageState extends State<MedicinesPage> {
   bool _isSidebarVisible = false;
   Box? medicinesBox;
   bool _loading = true;
+  bool mostrandoBusca = false;
+  String searchQuery = "";
+  final TextEditingController searchController = TextEditingController();
 
   @override
   void initState() {
@@ -77,9 +80,8 @@ class MedicinesPageState extends State<MedicinesPage> {
     }
 
     final hoje = DateTime.now();
-    final diff = fim
-        .difference(DateTime(hoje.year, hoje.month, hoje.day))
-        .inDays;
+    final diff =
+        fim.difference(DateTime(hoje.year, hoje.month, hoje.day)).inDays;
 
     if (diff < 0) return "Finalizado";
     if (diff == 0) return "Último dia";
@@ -104,7 +106,37 @@ class MedicinesPageState extends State<MedicinesPage> {
         children: [
           Column(
             children: [
-              Header(onMenuPressed: _toggleSidebar),
+              Header(
+                onMenuPressed: _toggleSidebar,
+                onSearchPressed: () {
+                  setState(() {
+                    mostrandoBusca = !mostrandoBusca;
+                    if (!mostrandoBusca) {
+                      searchQuery = "";
+                      searchController.clear();
+                    }
+                  });
+                },
+              ),
+              if (mostrandoBusca)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: TextField(
+                    controller: searchController,
+                    decoration: InputDecoration(
+                      hintText: "Buscar medicamento...",
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() => searchQuery = value.toLowerCase());
+                    },
+                  ),
+                ),
+
               const Padding(
                 padding: EdgeInsets.only(left: 16, right: 16, top: 8),
                 child: Align(
@@ -115,6 +147,7 @@ class MedicinesPageState extends State<MedicinesPage> {
                   ),
                 ),
               ),
+
               Expanded(
                 child: ValueListenableBuilder(
                   valueListenable: medicinesBox!.listenable(),
@@ -127,22 +160,38 @@ class MedicinesPageState extends State<MedicinesPage> {
                         ),
                       );
                     }
+                    final listaMedicamentos = box.values.where((med) {
+                      final nome =
+                          (med["nome"] ?? "").toString().toLowerCase();
+                      return nome.contains(searchQuery);
+                    }).toList();
 
-                    final listaMedicamentos = box.values.toList();
+                    if (listaMedicamentos.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          "Nenhum medicamento encontrado",
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                        ),
+                      );
+                    }
 
                     return ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: listaMedicamentos.length,
                       itemBuilder: (context, i) {
                         final med = listaMedicamentos[i];
+                        final indexOriginal =
+                            medicinesBox!.values.toList().indexOf(med);
 
                         return GestureDetector(
                           onTap: () {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    EditMedicinePage(index: i, dados: med),
+                                builder: (_) => EditMedicinePage(
+                                  index: indexOriginal,
+                                  dados: med,
+                                ),
                               ),
                             );
                           },
@@ -228,7 +277,8 @@ class MedicinesPageState extends State<MedicinesPage> {
 
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => box.deleteAt(i),
+                                    onPressed: () =>
+                                        medicinesBox!.deleteAt(indexOriginal),
                                   ),
                                 ],
                               ),
@@ -240,6 +290,7 @@ class MedicinesPageState extends State<MedicinesPage> {
                   },
                 ),
               ),
+
               Padding(
                 padding: const EdgeInsets.only(bottom: 50),
                 child: AddMedButton(
