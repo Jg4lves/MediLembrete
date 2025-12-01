@@ -154,20 +154,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 20),
 
                       Text(
-                        name,
+                        "Meu Perfil",
                         style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      Text(
-                        email,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
+                          color: Colors.blue,
                         ),
                       ),
 
@@ -185,14 +176,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         icon: Icons.email,
                         title: "E-mail",
                         value: email,
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _editableCard(
-                        icon: Icons.lock,
-                        title: "Senha",
-                        value: "********",
                       ),
 
                       const SizedBox(height: 40),
@@ -242,7 +225,9 @@ class _ProfilePageState extends State<ProfilePage> {
         leading: Icon(icon),
         title: Text(title),
         subtitle: Text(value),
-        trailing: const Icon(Icons.edit, color: Colors.blue),
+        trailing: title == "Nome"
+            ? const Icon(Icons.edit, color: Colors.blue)
+            : null,
         onTap: () {
           if (title == "Nome") {
             _editField(
@@ -254,39 +239,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 final user = FirebaseAuth.instance.currentUser;
                 await user?.updateDisplayName(novoNome);
-              },
-            );
-          }
 
-          if (title == "E-mail") {
-            _editField(
-              title: "E-mail",
-              currentValue: email,
-              onSave: (novoEmail) async {
-                setState(() => email = novoEmail);
-                userBox.put('email', novoEmail);
-
-                final user = FirebaseAuth.instance.currentUser;
-                try {
-                  await user?.updateEmail(novoEmail);
-                } catch (e) {
-                  debugPrint("Erro ao atualizar email: $e");
-                }
-              },
-            );
-          }
-
-          if (title == "Senha") {
-            _editField(
-              title: "Senha",
-              currentValue: "",
-              onSave: (novaSenha) async {
-                final user = FirebaseAuth.instance.currentUser;
-                try {
-                  await user?.updatePassword(novaSenha);
-                } catch (e) {
-                  debugPrint("Erro ao atualizar senha: $e");
-                }
+                debugPrint("Nome atualizado no Hive e Firebase Auth.");
               },
             );
           }
