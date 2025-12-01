@@ -5,6 +5,7 @@ import 'package:med_lembrete_app/pages/edit_medicine.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/pages/register_medicine.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class MedicinesPage extends StatefulWidget {
   const MedicinesPage({super.key});
@@ -15,6 +16,33 @@ class MedicinesPage extends StatefulWidget {
 
 class MedicinesPageState extends State<MedicinesPage> {
   bool _isSidebarVisible = false;
+  Box? medicinesBox;
+  bool _loading = true;
+  bool mostrandoBusca = false;
+  String searchQuery = "";
+  final TextEditingController searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _abrirHiveDoUsuario();
+  }
+
+  Future<void> _abrirHiveDoUsuario() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      setState(() => _loading = false);
+      return;
+    }
+
+    final box = await Hive.openBox("medicines_${user.uid}");
+
+    setState(() {
+      medicinesBox = box;
+      _loading = false;
+    });
+  }
 
   void _toggleSidebar() {
     setState(() {
@@ -52,9 +80,8 @@ class MedicinesPageState extends State<MedicinesPage> {
     }
 
     final hoje = DateTime.now();
-    final diff = fim
-        .difference(DateTime(hoje.year, hoje.month, hoje.day))
-        .inDays;
+    final diff =
+        fim.difference(DateTime(hoje.year, hoje.month, hoje.day)).inDays;
 
     if (diff < 0) return "Finalizado";
     if (diff == 0) return "Último dia";
@@ -64,14 +91,52 @@ class MedicinesPageState extends State<MedicinesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final medicinesBox = Hive.box('medicines');
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (medicinesBox == null) {
+      return const Scaffold(
+        body: Center(child: Text("Erro: usuário não autenticado")),
+      );
+    }
 
     return Scaffold(
       body: Stack(
         children: [
           Column(
             children: [
-              Header(onMenuPressed: _toggleSidebar),
+              Header(
+                onMenuPressed: _toggleSidebar,
+                onSearchPressed: () {
+                  setState(() {
+                    mostrandoBusca = !mostrandoBusca;
+                    if (!mostrandoBusca) {
+                      searchQuery = "";
+                      searchController.clear();
+                    }
+                  });
+                },
+              ),
+              if (mostrandoBusca)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: TextField(
+                    controller: searchController,
+                    decoration: InputDecoration(
+                      hintText: "Buscar medicamento...",
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() => searchQuery = value.toLowerCase());
+                    },
+                  ),
+                ),
+
               const Padding(
                 padding: EdgeInsets.only(left: 16, right: 16, top: 8),
                 child: Align(
@@ -82,9 +147,10 @@ class MedicinesPageState extends State<MedicinesPage> {
                   ),
                 ),
               ),
+
               Expanded(
                 child: ValueListenableBuilder(
-                  valueListenable: medicinesBox.listenable(),
+                  valueListenable: medicinesBox!.listenable(),
                   builder: (context, Box box, _) {
                     if (box.isEmpty) {
                       return const Center(
@@ -94,29 +160,40 @@ class MedicinesPageState extends State<MedicinesPage> {
                         ),
                       );
                     }
+                    final listaMedicamentos = box.values.where((med) {
+                      final nome =
+                          (med["nome"] ?? "").toString().toLowerCase();
+                      return nome.contains(searchQuery);
+                    }).toList();
 
-                    final listaMedicamentos = box.values.toList();
+                    if (listaMedicamentos.isEmpty) {
+                      return const Center(
+                        child: Text(
+                          "Nenhum medicamento encontrado",
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
+                        ),
+                      );
+                    }
 
                     return ListView.builder(
                       padding: const EdgeInsets.all(16),
                       itemCount: listaMedicamentos.length,
                       itemBuilder: (context, i) {
                         final med = listaMedicamentos[i];
+                        final indexOriginal =
+                            medicinesBox!.values.toList().indexOf(med);
 
                         return GestureDetector(
                           onTap: () {
-                            final index = box.values.toList().indexOf(med);
-                            if (index != -1) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => EditMedicinePage(
-                                    index: index,
-                                    dados: med,
-                                  ),
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => EditMedicinePage(
+                                  index: indexOriginal,
+                                  dados: med,
                                 ),
-                              );
-                            }
+                              ),
+                            );
                           },
                           child: Card(
                             margin: const EdgeInsets.only(bottom: 12),
@@ -146,7 +223,7 @@ class MedicinesPageState extends State<MedicinesPage> {
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            '${_calcularDosesPorDia(med['horario'])}x ao dia',
+                                            '${_calcularDosesPorDia(med['horarios'])}x ao dia',
                                             style: const TextStyle(
                                               fontSize: 12,
                                               color: Colors.grey,
@@ -200,7 +277,8 @@ class MedicinesPageState extends State<MedicinesPage> {
 
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => box.deleteAt(i),
+                                    onPressed: () =>
+                                        medicinesBox!.deleteAt(indexOriginal),
                                   ),
                                 ],
                               ),
@@ -212,6 +290,7 @@ class MedicinesPageState extends State<MedicinesPage> {
                   },
                 ),
               ),
+
               Padding(
                 padding: const EdgeInsets.only(bottom: 50),
                 child: AddMedButton(

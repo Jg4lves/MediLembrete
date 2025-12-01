@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:hive/hive.dart';
 import 'package:med_lembrete_app/widgets/login_background.dart';
 import 'package:med_lembrete_app/widgets/login_button.dart';
 import 'package:med_lembrete_app/core/constants/colors.dart';
@@ -32,8 +34,8 @@ class RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  void _register() {
-    final user = User(
+  void _register() async {
+    final user = UserModel(
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
@@ -45,8 +47,6 @@ class RegisterPageState extends State<RegisterPage> {
         _nameController.text.isEmpty) {
       Fluttertoast.showToast(
         msg: "Todos os campos são obrigatórios",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
@@ -56,8 +56,6 @@ class RegisterPageState extends State<RegisterPage> {
     if (!user.isValidEmail()) {
       Fluttertoast.showToast(
         msg: "E-mail inválido",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
@@ -67,8 +65,6 @@ class RegisterPageState extends State<RegisterPage> {
     if (!user.isValidPassword()) {
       Fluttertoast.showToast(
         msg: "Senha inválida. Mínimo 8 caracteres",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
@@ -78,8 +74,6 @@ class RegisterPageState extends State<RegisterPage> {
     if (_passwordController.text != _confirmPasswordController.text) {
       Fluttertoast.showToast(
         msg: "As senhas não coincidem",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
@@ -89,26 +83,52 @@ class RegisterPageState extends State<RegisterPage> {
     if (!user.isValidName()) {
       Fluttertoast.showToast(
         msg: "Nome inválido. Mínimo 3 caracteres",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
       return;
     }
 
-    Fluttertoast.showToast(
-      msg: "Cadastro realizado com sucesso!",
-      toastLength: Toast.LENGTH_LONG,
-      gravity: ToastGravity.BOTTOM,
-      backgroundColor: ColorsDesign.button,
-      textColor: Colors.white,
-      fontSize: 16.0,
-    );
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => LoginPage()),
-    );
+    try {
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+            email: user.email,
+            password: user.password,
+          );
+
+      final String uid = credential.user!.uid;
+
+      final box = await Hive.openBox('user_$uid');
+
+      box.put('name', user.name);
+      box.put('email', user.email);
+      box.put('uid', uid);
+
+      Fluttertoast.showToast(
+        msg: "Cadastro realizado com sucesso!",
+        backgroundColor: ColorsDesign.button,
+        textColor: Colors.white,
+      );
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => LoginPage()),
+      );
+    } on FirebaseAuthException catch (e) {
+      String message = "Erro ao cadastrar";
+
+      if (e.code == 'email-already-in-use') {
+        message = 'E-mail já está em uso';
+      } else if (e.code == 'weak-password') {
+        message = 'Senha muito fraca';
+      }
+
+      Fluttertoast.showToast(
+        msg: message,
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
   }
 
   @override
@@ -171,6 +191,7 @@ class RegisterPageState extends State<RegisterPage> {
                           ),
                         ),
                         SizedBox(height: 20),
+
                         Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: TextField(
@@ -203,6 +224,7 @@ class RegisterPageState extends State<RegisterPage> {
                             ),
                           ),
                         ),
+
                         Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: TextField(
@@ -234,6 +256,7 @@ class RegisterPageState extends State<RegisterPage> {
                             ),
                           ),
                         ),
+
                         Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: TextField(
@@ -266,13 +289,11 @@ class RegisterPageState extends State<RegisterPage> {
                             ),
                           ),
                         ),
+
                         SizedBox(height: 40),
-                        LoginButton(
-                          text: 'Cadastrar',
-                          onPressed: () {
-                            _register();
-                          },
-                        ),
+
+                        LoginButton(text: 'Cadastrar', onPressed: _register),
+
                         SizedBox(height: 20),
                       ],
                     ),

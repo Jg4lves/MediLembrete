@@ -5,6 +5,7 @@ import 'package:med_lembrete_app/pages/edit_medicine.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,6 +16,21 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   bool _isSidebarVisible = false;
+  bool _inicializado = false;
+  Set<int> _cardsAtivos = {};
+  bool mostrandoBusca = false;
+  String searchQuery = '';
+  final TextEditingController searchController = TextEditingController();
+
+  Future<Box> _abrirBox() async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      throw Exception("Usuário não logado");
+    }
+
+    return Hive.openBox('medicines_${user.uid}');
+  }
 
   void _toggleSidebar() {
     setState(() {
@@ -24,7 +40,9 @@ class HomePageState extends State<HomePage> {
 
   String? _getProximoHorario(dynamic horarios) {
     if (horarios == null) return null;
+
     List<String> listaHorarios = [];
+
     if (horarios is String) {
       listaHorarios = [horarios];
     } else if (horarios is List) {
@@ -57,8 +75,7 @@ class HomePageState extends State<HomePage> {
     }
 
     if (proximo == null && listaHorarios.isNotEmpty) {
-      final primeiro = listaHorarios.first;
-      final partes = primeiro.split(':');
+      final partes = listaHorarios.first.split(':');
       return '${partes[0].padLeft(2, '0')}:${partes[1].padLeft(2, '0')}';
     }
 
@@ -75,248 +92,238 @@ class HomePageState extends State<HomePage> {
 
   DateTime? parseDate(String? data) {
     if (data == null || data.trim().isEmpty) return null;
+
     try {
       final partes = data.split('/');
       if (partes.length != 3) return null;
+
       final dia = int.parse(partes[0]);
       final mes = int.parse(partes[1]);
       final ano = int.parse(partes[2]);
+
       return DateTime(ano, mes, dia);
     } catch (_) {
       return null;
     }
   }
 
-  bool _inicializado = false;
-
-  Set<int> _cardsAtivos = {};
-
   @override
   Widget build(BuildContext context) {
-    final medicinesBox = Hive.box('medicines');
+    return FutureBuilder(
+      future: _abrirBox(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          Column(
+        final medicinesBox = snapshot.data as Box;
+
+        return Scaffold(
+          body: Stack(
             children: [
-              Header(onMenuPressed: _toggleSidebar),
-              Expanded(
-                child: ValueListenableBuilder(
-                  valueListenable: medicinesBox.listenable(),
-                  builder: (context, Box box, _) {
-                    final medicamentosValidos = box.values.where((med) {
-                      final now = TimeOfDay.now();
-                      final hoje = DateTime.now();
-                      final horarios = med['horario'];
+              Column(
+                children: [
+                  Header(
+                    onMenuPressed: _toggleSidebar,
+                    onSearchPressed: () {
+                      setState(() {
+                        mostrandoBusca = !mostrandoBusca;
 
-                      final inicio = parseDate(med['dataInicio']);
-                      final fim = parseDate(med['dataFim']);
-                      final usoContinuo = med['usoContinuo'] == true;
-
-                      if (!usoContinuo) {
-                        if (inicio != null && hoje.isBefore(inicio)) {
-                          return false;
+                        if (!mostrandoBusca) {
+                          searchQuery = '';
+                          searchController.clear();
                         }
-                        if (fim != null && hoje.isAfter(fim)) {
-                          return false;
-                        }
-                      }
+                      });
+                    },
+                  ),
 
-                      if (horarios == null) return false;
-
-                      List<String> lista;
-                      if (horarios is String) {
-                        lista = [horarios];
-                      } else if (horarios is List) {
-                        lista = horarios.map((h) => h.toString()).toList();
-                      } else {
-                        return false;
-                      }
-
-                      for (final h in lista) {
-                        final partes = h.split(':');
-                        if (partes.length != 2) continue;
-
-                        final horas = int.tryParse(partes[0]);
-                        final minutos = int.tryParse(partes[1]);
-                        if (horas == null || minutos == null) continue;
-
-                        final horario = TimeOfDay(hour: horas, minute: minutos);
-
-                        if ((horario.hour > now.hour) ||
-                            (horario.hour == now.hour &&
-                                horario.minute >= now.minute)) {
-                          return true;
-                        }
-                      }
-
-                      return false;
-                    }).toList();
-
-                    if (!_inicializado) {
-                      _cardsAtivos = Set<int>.from(
-                        List.generate(
-                          medicamentosValidos.length,
-                          (index) => index,
-                        ),
-                      );
-                      _inicializado = true;
-                    }
-
-                    if (box.isEmpty) {
-                      return const Center(
-                        child: Text(
-                          'Você ainda não cadastrou nenhum\nmedicamento.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
-                        ),
-                      );
-                    }
-
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            top: 8,
-                            bottom: 4,
-                          ),
-                          child: Text(
-                            'Programação de hoje',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
+                  if (mostrandoBusca)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: TextField(
+                        controller: searchController,
+                        decoration: InputDecoration(
+                          hintText: "Buscar medicamento...",
+                          prefixIcon: Icon(Icons.search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        Expanded(
-                          child: ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: medicamentosValidos.length,
-                            itemBuilder: (context, i) {
-                              final med = medicamentosValidos[i];
-                              final proximoHorario = _getProximoHorario(
-                                med['horario'],
-                              );
-
-                              return Card(
-                                color: _cardsAtivos.contains(i)
-                                    ? Colors.blue.shade50
-                                    : Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                elevation: 2,
-                                margin: const EdgeInsets.only(bottom: 12),
-                                child: ListTile(
-                                  title: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.access_time,
-                                        size: 30,
-                                        color: Colors.blueGrey,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              med['nome'] ?? 'Sem nome',
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 16,
-                                              ),
-                                            ),
-                                            Text(
-                                              proximoHorario != null
-                                                  ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                                  : 'Sem horário definido',
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  trailing: GestureDetector(
-                                    onTap: () {
-                                      setState(() {
-                                        if (_cardsAtivos.contains(i)) {
-                                          _cardsAtivos.remove(i);
-                                        } else {
-                                          _cardsAtivos.add(i);
-                                        }
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.all(6),
-                                      child: Icon(
-                                        Icons.circle_notifications_rounded,
-                                        size: 35,
-                                        color: _cardsAtivos.contains(i)
-                                            ? Colors.blue.shade700
-                                            : Colors.blueGrey,
-                                      ),
-                                    ),
-                                  ),
-                                  onTap: () {
-                                    final index = box.values.toList().indexOf(
-                                      med,
-                                    );
-                                    if (index != -1) {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => EditMedicinePage(
-                                            index: index,
-                                            dados: med,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 50),
-                child: AddMedButton(
-                  text: 'Adicionar Medicamento',
-                  icon: Icons.add_circle_outline,
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const RegisterMedicinePage(),
+                        onChanged: (value) {
+                          setState(() {
+                            searchQuery = value.toLowerCase();
+                          });
+                        },
                       ),
-                    );
-                    setState(() {});
-                  },
-                ),
+                    ),
+
+                  Expanded(
+                    child: ValueListenableBuilder(
+                      valueListenable: medicinesBox.listenable(),
+                      builder: (context, Box box, _) {
+                        final medicamentosValidos = box.values.where((med) {
+                          final nome = (med['nome'] ?? '')
+                              .toString()
+                              .toLowerCase();
+
+                          if (searchQuery.isNotEmpty &&
+                              !nome.contains(searchQuery)) {
+                            return false;
+                          }
+
+                          final now = TimeOfDay.now();
+                          final hoje = DateTime.now();
+                          final horarios = med['horarios'];
+
+                          final inicio = parseDate(med['dataInicio']);
+                          final fim = parseDate(med['dataFim']);
+                          final usoContinuo = med['usoContinuo'] == true;
+
+                          if (!usoContinuo) {
+                            if (inicio != null && hoje.isBefore(inicio)) {
+                              return false;
+                            }
+                            if (fim != null && hoje.isAfter(fim)) {
+                              return false;
+                            }
+                          }
+
+                          if (horarios == null) return false;
+
+                          List<String> lista;
+                          if (horarios is String) {
+                            lista = [horarios];
+                          } else if (horarios is List) {
+                            lista = horarios.map((h) => h.toString()).toList();
+                          } else {
+                            return false;
+                          }
+
+                          for (final h in lista) {
+                            final partes = h.split(':');
+                            final horas = int.tryParse(partes[0]);
+                            final minutos = int.tryParse(partes[1]);
+
+                            if (horas == null || minutos == null) continue;
+
+                            final horario = TimeOfDay(
+                                hour: horas, minute: minutos);
+
+                            if ((horario.hour > now.hour) ||
+                                (horario.hour == now.hour &&
+                                    horario.minute >= now.minute)) {
+                              return true;
+                            }
+                          }
+
+                          return false;
+                        }).toList();
+
+                        if (!_inicializado) {
+                          _cardsAtivos = Set<int>.from(
+                            List.generate(
+                                medicamentosValidos.length, (index) => index),
+                          );
+                          _inicializado = true;
+                        }
+
+                        if (box.isEmpty) {
+                          return const Center(
+                            child: Text(
+                              'Você ainda não cadastrou nenhum\nmedicamento.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: medicamentosValidos.length,
+                          itemBuilder: (context, i) {
+                            final med = medicamentosValidos[i];
+                            final proximoHorario =
+                                _getProximoHorario(med['horarios']);
+
+                            return Card(
+                              color: _cardsAtivos.contains(i)
+                                  ? Colors.blue.shade50
+                                  : Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              elevation: 2,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: ListTile(
+                                title: Text(
+                                  med['nome'] ?? 'Sem nome',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                subtitle: Text(proximoHorario != null
+                                    ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                    : 'Sem horário definido'),
+                                onTap: () {
+                                  final index =
+                                      box.values.toList().indexOf(med);
+                                  if (index != -1) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditMedicinePage(
+                                          index: index,
+                                          dados: Map<String, dynamic>.from(med),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 50),
+                    child: AddMedButton(
+                      text: 'Adicionar Medicamento',
+                      icon: Icons.add_circle_outline,
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RegisterMedicinePage(),
+                          ),
+                        );
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              Sidebar(
+                visible: _isSidebarVisible,
+                onClose: () {
+                  setState(() {
+                    _isSidebarVisible = false;
+                  });
+                },
               ),
             ],
           ),
-          Sidebar(
-            visible: _isSidebarVisible,
-            onClose: () {
-              setState(() {
-                _isSidebarVisible = false;
-              });
-            },
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

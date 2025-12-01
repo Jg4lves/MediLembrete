@@ -7,6 +7,9 @@ import 'package:med_lembrete_app/pages/home_page.dart';
 import 'package:med_lembrete_app/core/models/user.dart';
 import 'package:med_lembrete_app/pages/register_page.dart';
 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -27,8 +30,8 @@ class LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _login() {
-    final user = User(
+  Future<void> _login() async {
+    final user = UserModel(
       name: '',
       email: _emailController.text.trim(),
       password: _passwordController.text,
@@ -37,8 +40,6 @@ class LoginPageState extends State<LoginPage> {
     if (!user.isValidEmail()) {
       Fluttertoast.showToast(
         msg: "E-mail inválido",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
@@ -48,26 +49,39 @@ class LoginPageState extends State<LoginPage> {
     if (!user.isValidPassword()) {
       Fluttertoast.showToast(
         msg: "Senha inválida. Mínimo 8 caracteres",
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
         backgroundColor: Colors.red,
         textColor: Colors.white,
       );
       return;
     }
 
-    Fluttertoast.showToast(
-      msg: "Login realizado com sucesso!",
-      toastLength: Toast.LENGTH_LONG,
-      gravity: ToastGravity.BOTTOM,
-      backgroundColor: ColorsDesign.button,
-      textColor: Colors.white,
-      fontSize: 16.0,
-    );
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => HomePage()),
-    );
+    try {
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: user.email,
+        password: user.password,
+      );
+
+      final uid = credential.user!.uid;
+
+      await Hive.openBox('user_$uid');
+
+      Fluttertoast.showToast(
+        msg: "Login realizado com sucesso!",
+        backgroundColor: ColorsDesign.button,
+        textColor: Colors.white,
+      );
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomePage()),
+      );
+    } catch (e) {
+      Fluttertoast.showToast(
+        msg: "Erro ao fazer login: $e",
+        backgroundColor: Colors.red,
+        textColor: Colors.white,
+      );
+    }
   }
 
   @override
@@ -101,7 +115,6 @@ class LoginPageState extends State<LoginPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SizedBox(width: 5),
                             Text(
                               'Não tem uma conta?',
                               style: TextStyle(fontSize: 14),
