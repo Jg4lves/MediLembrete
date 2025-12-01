@@ -298,7 +298,7 @@ class HomePageState extends State<HomePage> {
                                               builder: (_) =>
                                                   EditMedicinePage(
                                                 index: index,
-                                                dados: med,
+                                                dados: Map<String, dynamic>.from(med),
                                               ),
                                             ),
                                           );
