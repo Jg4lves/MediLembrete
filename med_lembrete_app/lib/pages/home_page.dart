@@ -209,7 +209,9 @@ class HomePageState extends State<HomePage> {
                             if (horas == null || minutos == null) continue;
 
                             final horario = TimeOfDay(
-                                hour: horas, minute: minutos);
+                              hour: horas,
+                              minute: minutos,
+                            );
 
                             if ((horario.hour > now.hour) ||
                                 (horario.hour == now.hour &&
@@ -224,7 +226,9 @@ class HomePageState extends State<HomePage> {
                         if (!_inicializado) {
                           _cardsAtivos = Set<int>.from(
                             List.generate(
-                                medicamentosValidos.length, (index) => index),
+                              medicamentosValidos.length,
+                              (index) => index,
+                            ),
                           );
                           _inicializado = true;
                         }
@@ -247,8 +251,9 @@ class HomePageState extends State<HomePage> {
                           itemCount: medicamentosValidos.length,
                           itemBuilder: (context, i) {
                             final med = medicamentosValidos[i];
-                            final proximoHorario =
-                                _getProximoHorario(med['horarios']);
+                            final proximoHorario = _getProximoHorario(
+                              med['horarios'],
+                            );
 
                             return Card(
                               color: _cardsAtivos.contains(i)
@@ -267,12 +272,55 @@ class HomePageState extends State<HomePage> {
                                     fontSize: 16,
                                   ),
                                 ),
-                                subtitle: Text(proximoHorario != null
-                                    ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                    : 'Sem horário definido'),
+
+                                subtitle: Text(
+                                  proximoHorario != null
+                                      ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                      : 'Sem horário definido',
+                                ),
+                                trailing: GestureDetector(
+                                  onTap: () {
+                                    setState(() {
+                                      if (_cardsAtivos.contains(i)) {
+                                        _cardsAtivos.remove(i);
+                                      } else {
+                                        _cardsAtivos.add(i);
+                                      }
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _cardsAtivos.contains(i)
+                                          ? Colors
+                                                .blue 
+                                          : Colors
+                                                .transparent, 
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      _cardsAtivos.contains(i)
+                                          ? Icons
+                                                .volume_up 
+                                          : Icons.volume_off, 
+                                      size: 20,
+                                      color: _cardsAtivos.contains(i)
+                                          ? Colors
+                                                .white
+                                          : Colors
+                                                .blue, 
+                                    ),
+                                  ),
+                                ),
+
                                 onTap: () {
-                                  final index =
-                                      box.values.toList().indexOf(med);
+                                  final index = box.values.toList().indexOf(
+                                    med,
+                                  );
                                   if (index != -1) {
                                     Navigator.push(
                                       context,
