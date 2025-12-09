@@ -5,6 +5,7 @@ import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class RegisterMedicinePage extends StatefulWidget {
   const RegisterMedicinePage({super.key});
@@ -55,7 +56,6 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                     style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
                   ),
                 ),
-
                 MedForm(
                   buttonText: 'Cadastrar medicamento',
                   onSubmit: (dados) async {
@@ -78,6 +78,30 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                             .map((h) => h.toString())
                             .toList();
 
+                    final timestamp = DateTime.now().millisecondsSinceEpoch;
+                    final int baseId = timestamp % 100000000;
+                    final List<int> notificationIds = [];
+
+                    for (var i = 0; i < horariosList.length; i++) {
+                      try {
+                        final partes = horariosList[i].split(":");
+                        final hour = int.parse(partes[0]);
+                        final minute = int.parse(partes[1]);
+
+                        final notifId = baseId + i;
+                        notificationIds.add(notifId);
+
+                        await NotificationService.scheduleDaily(
+                          id: notifId,
+                          title: "💊 Hora do Remédio: ${dados['nome']}",
+                          body: "Dosagem: ${dados['dosagem']}",
+                          horario: TimeOfDay(hour: hour, minute: minute),
+                        );
+                        
+                      } catch (e) {
+                        debugPrint("❌ Erro ao agendar notificação $i: $e");
+                      }
+                    }
                     final medicamento = {
                       'nome': dados['nome'],
                       'tipo': dados['tipo'],
@@ -86,32 +110,48 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                       'dataFim': dados['dataFim'],
                       'usoContinuo': dados['usoContinuo'],
                       'horarios': horariosList,
+                      'notificationIds': notificationIds, 
+                      'baseId': baseId, 
                       'createdAt': DateTime.now().toIso8601String(),
                     };
 
-                    await box.add(medicamento);
+                    try {
+                      await box.add(medicamento);
+                      await FirebaseFirestore.instance
+                          .collection("users")
+                          .doc(user.uid)
+                          .collection("medicines")
+                          .add(medicamento);
 
-                    await FirebaseFirestore.instance
-                        .collection("users")
-                        .doc(user.uid)
-                        .collection("medicines")
-                        .add(medicamento);
-
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Medicamento cadastrado com sucesso!'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Medicamento cadastrado com sucesso!\n'
+                              '${notificationIds.length} notificações agendadas.'
+                            ),
+                            backgroundColor: Colors.green,
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      debugPrint("❌ Erro ao salvar medicamento: $e");
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Erro ao cadastrar: $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
                     }
                   },
                 ),
               ],
             ),
           ),
-
           Positioned(
             top: 0,
             left: 0,
@@ -125,7 +165,6 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
               ),
             ),
           ),
-
           Sidebar(
             visible: _isSidebarVisible,
             onClose: () {
