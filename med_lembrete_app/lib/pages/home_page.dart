@@ -6,6 +6,7 @@ import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -16,8 +17,6 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   bool _isSidebarVisible = false;
-  bool _inicializado = false;
-  Set<int> _cardsAtivos = {};
   bool mostrandoBusca = false;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
@@ -105,6 +104,44 @@ class HomePageState extends State<HomePage> {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<void> _desativarNotificacoes(Map<String, dynamic> med) async {
+    final ids = List<int>.from(med['notificationIds'] ?? []);
+    await NotificationService.cancelMultipleTasks(ids);
+  }
+
+  Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
+    final horarios = List<String>.from(med['horarios'] ?? []);
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final int baseId = timestamp % 100000000;
+
+    List<int> novosIds = [];
+
+    for (var i = 0; i < horarios.length; i++) {
+      final partes = horarios[i].split(":");
+      final h = int.parse(partes[0]);
+      final m = int.parse(partes[1]);
+      final notifId = baseId + i;
+
+      novosIds.add(notifId);
+
+      await NotificationService.scheduleDaily(
+        id: notifId,
+        title: "💊 Hora do Remédio: ${med['nome']}",
+        body: "Dosagem: ${med['dosagem']}",
+        horario: TimeOfDay(hour: h, minute: m),
+      );
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    final box = Hive.box('medicines_${user!.uid}');
+    final index = box.values.toList().indexOf(med);
+
+    med['notificationIds'] = novosIds;
+    med['baseId'] = baseId;
+
+    await box.putAt(index, med);
   }
 
   @override
@@ -209,7 +246,9 @@ class HomePageState extends State<HomePage> {
                             if (horas == null || minutos == null) continue;
 
                             final horario = TimeOfDay(
-                                hour: horas, minute: minutos);
+                              hour: horas,
+                              minute: minutos,
+                            );
 
                             if ((horario.hour > now.hour) ||
                                 (horario.hour == now.hour &&
@@ -220,14 +259,6 @@ class HomePageState extends State<HomePage> {
 
                           return false;
                         }).toList();
-
-                        if (!_inicializado) {
-                          _cardsAtivos = Set<int>.from(
-                            List.generate(
-                                medicamentosValidos.length, (index) => index),
-                          );
-                          _inicializado = true;
-                        }
 
                         if (box.isEmpty) {
                           return const Center(
@@ -247,11 +278,12 @@ class HomePageState extends State<HomePage> {
                           itemCount: medicamentosValidos.length,
                           itemBuilder: (context, i) {
                             final med = medicamentosValidos[i];
-                            final proximoHorario =
-                                _getProximoHorario(med['horarios']);
+                            final proximoHorario = _getProximoHorario(
+                              med['horarios'],
+                            );
 
                             return Card(
-                              color: _cardsAtivos.contains(i)
+                              color: (med['ativo'] == true)
                                   ? Colors.blue.shade50
                                   : Colors.white,
                               shape: RoundedRectangleBorder(
@@ -267,12 +299,64 @@ class HomePageState extends State<HomePage> {
                                     fontSize: 16,
                                   ),
                                 ),
-                                subtitle: Text(proximoHorario != null
-                                    ? '$proximoHorario - ${med['dosagem'] ?? ''}'
-                                    : 'Sem horário definido'),
+
+                                subtitle: Text(
+                                  proximoHorario != null
+                                      ? '$proximoHorario - ${med['dosagem'] ?? ''}'
+                                      : 'Sem horário definido',
+                                ),
+                                trailing: GestureDetector(
+                                  onTap: () async {
+                                    final user =
+                                        FirebaseAuth.instance.currentUser;
+                                    final box = Hive.box(
+                                      'medicines_${user!.uid}',
+                                    );
+                                    final index = box.values.toList().indexOf(
+                                      med,
+                                    );
+
+                                    bool ativado = !(med['ativo'] == true);
+                                    med['ativo'] = ativado;
+
+                                    setState(() {});
+
+                                    if (ativado) {
+                                      _reativarNotificacoes(med);
+                                    } else {
+                                      _desativarNotificacoes(med);
+                                    }
+
+                                    await box.putAt(index, med);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: (med['ativo'] == true)
+                                          ? Colors.blue
+                                          : Colors.transparent,
+                                      border: Border.all(
+                                        color: Colors.blue,
+                                        width: 2,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      (med['ativo'] == true)
+                                          ? Icons.notifications_active
+                                          : Icons.notifications_off,
+                                      size: 20,
+                                      color: (med['ativo'] == true)
+                                          ? Colors.white
+                                          : Colors.blue,
+                                    ),
+                                  ),
+                                ),
+
                                 onTap: () {
-                                  final index =
-                                      box.values.toList().indexOf(med);
+                                  final index = box.values.toList().indexOf(
+                                    med,
+                                  );
                                   if (index != -1) {
                                     Navigator.push(
                                       context,

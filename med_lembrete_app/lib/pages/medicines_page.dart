@@ -6,6 +6,7 @@ import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/pages/register_medicine.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class MedicinesPage extends StatefulWidget {
   const MedicinesPage({super.key});
@@ -80,8 +81,9 @@ class MedicinesPageState extends State<MedicinesPage> {
     }
 
     final hoje = DateTime.now();
-    final diff =
-        fim.difference(DateTime(hoje.year, hoje.month, hoje.day)).inDays;
+    final diff = fim
+        .difference(DateTime(hoje.year, hoje.month, hoje.day))
+        .inDays;
 
     if (diff < 0) return "Finalizado";
     if (diff == 0) return "Último dia";
@@ -120,8 +122,10 @@ class MedicinesPageState extends State<MedicinesPage> {
               ),
               if (mostrandoBusca)
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: TextField(
                     controller: searchController,
                     decoration: InputDecoration(
@@ -161,8 +165,7 @@ class MedicinesPageState extends State<MedicinesPage> {
                       );
                     }
                     final listaMedicamentos = box.values.where((med) {
-                      final nome =
-                          (med["nome"] ?? "").toString().toLowerCase();
+                      final nome = (med["nome"] ?? "").toString().toLowerCase();
                       return nome.contains(searchQuery);
                     }).toList();
 
@@ -180,8 +183,9 @@ class MedicinesPageState extends State<MedicinesPage> {
                       itemCount: listaMedicamentos.length,
                       itemBuilder: (context, i) {
                         final med = listaMedicamentos[i];
-                        final indexOriginal =
-                            medicinesBox!.values.toList().indexOf(med);
+                        final indexOriginal = medicinesBox!.values
+                            .toList()
+                            .indexOf(med);
 
                         return GestureDetector(
                           onTap: () {
@@ -277,8 +281,34 @@ class MedicinesPageState extends State<MedicinesPage> {
 
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () =>
-                                        medicinesBox!.deleteAt(indexOriginal),
+                                    onPressed: () async {
+                                      final med = listaMedicamentos[i];
+
+                                      final List<int> notifIds = List<int>.from(
+                                        med['notificationIds'] ?? [],
+                                      );
+
+                                      await NotificationService.cancelMultipleTasks(
+                                        notifIds,
+                                      );
+
+                                      await medicinesBox!.deleteAt(
+                                        indexOriginal,
+                                      );
+
+                                      if (!mounted || !context.mounted) return;
+
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            "Medicamento excluído e notificações canceladas.",
+                                          ),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),
