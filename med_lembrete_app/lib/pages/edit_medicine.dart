@@ -73,6 +73,8 @@ class EditMedicinePageState extends State<EditMedicinePage> {
 
     await box.putAt(widget.index, objetoParaSalvar);
 
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Medicamento atualizado e notificações reprogramadas!'),

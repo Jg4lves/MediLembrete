@@ -18,7 +18,7 @@ void main() async {
 
   await NotificationService.init();
   await askNotificationPermission();
-  await Workmanager().initialize(callbackDispatcher, isInDebugMode: true);
+  await Workmanager().initialize(callbackDispatcher);
 
   runApp(const MainApp());
 }

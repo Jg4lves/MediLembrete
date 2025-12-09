@@ -14,7 +14,6 @@ void callbackDispatcher() {
 
       return Future.value(true);
     } catch (e) {
-      print('❌ Erro no background task: $e');
       return Future.value(false);
     }
   });

@@ -284,20 +284,19 @@ class MedicinesPageState extends State<MedicinesPage> {
                                     onPressed: () async {
                                       final med = listaMedicamentos[i];
 
-                                      // Recupera a lista de IDs de notificação salva no Hive
                                       final List<int> notifIds = List<int>.from(
                                         med['notificationIds'] ?? [],
                                       );
 
-                                      // Cancela as notificações agendadas
                                       await NotificationService.cancelMultipleTasks(
                                         notifIds,
                                       );
 
-                                      // Remove do Hive
                                       await medicinesBox!.deleteAt(
                                         indexOriginal,
                                       );
+
+                                      if (!mounted || !context.mounted) return;
 
                                       ScaffoldMessenger.of(
                                         context,

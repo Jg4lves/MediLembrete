@@ -96,6 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future _logout() async {
     await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const LoginPage()),

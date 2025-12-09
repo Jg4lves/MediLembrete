@@ -65,6 +65,8 @@ class LoginPageState extends State<LoginPage> {
 
       await Hive.openBox('user_$uid');
 
+      if (!mounted) return;
+
       Fluttertoast.showToast(
         msg: "Login realizado com sucesso!",
         backgroundColor: ColorsDesign.button,

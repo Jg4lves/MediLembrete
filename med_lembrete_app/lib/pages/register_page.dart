@@ -109,6 +109,7 @@ class RegisterPageState extends State<RegisterPage> {
         backgroundColor: ColorsDesign.button,
         textColor: Colors.white,
       );
+      if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
