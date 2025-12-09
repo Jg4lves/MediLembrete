@@ -17,8 +17,6 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends State<HomePage> {
   bool _isSidebarVisible = false;
-  bool _inicializado = false;
-  Set<int> _cardsAtivos = {};
   bool mostrandoBusca = false;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
@@ -109,44 +107,42 @@ class HomePageState extends State<HomePage> {
   }
 
   Future<void> _desativarNotificacoes(Map<String, dynamic> med) async {
-  final ids = List<int>.from(med['notificationIds'] ?? []);
-  await NotificationService.cancelMultipleTasks(ids);
-}
-
-Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
-  final horarios = List<String>.from(med['horarios'] ?? []);
-  final timestamp = DateTime.now().millisecondsSinceEpoch;
-  final int baseId = timestamp % 100000000;
-
-  List<int> novosIds = [];
-
-  for (var i = 0; i < horarios.length; i++) {
-    final partes = horarios[i].split(":");
-    final h = int.parse(partes[0]);
-    final m = int.parse(partes[1]);
-    final notifId = baseId + i;
-
-    novosIds.add(notifId);
-
-    await NotificationService.scheduleDaily(
-      id: notifId,
-      title: "💊 Hora do Remédio: ${med['nome']}",
-      body: "Dosagem: ${med['dosagem']}",
-      horario: TimeOfDay(hour: h, minute: m),
-    );
+    final ids = List<int>.from(med['notificationIds'] ?? []);
+    await NotificationService.cancelMultipleTasks(ids);
   }
 
-  final user = FirebaseAuth.instance.currentUser;
-  final box = Hive.box('medicines_${user!.uid}');
-  final index = box.values.toList().indexOf(med);
+  Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
+    final horarios = List<String>.from(med['horarios'] ?? []);
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final int baseId = timestamp % 100000000;
 
-  med['notificationIds'] = novosIds;
-  med['baseId'] = baseId;
+    List<int> novosIds = [];
 
-  await box.putAt(index, med);
-}
+    for (var i = 0; i < horarios.length; i++) {
+      final partes = horarios[i].split(":");
+      final h = int.parse(partes[0]);
+      final m = int.parse(partes[1]);
+      final notifId = baseId + i;
 
+      novosIds.add(notifId);
 
+      await NotificationService.scheduleDaily(
+        id: notifId,
+        title: "💊 Hora do Remédio: ${med['nome']}",
+        body: "Dosagem: ${med['dosagem']}",
+        horario: TimeOfDay(hour: h, minute: m),
+      );
+    }
+
+    final user = FirebaseAuth.instance.currentUser;
+    final box = Hive.box('medicines_${user!.uid}');
+    final index = box.values.toList().indexOf(med);
+
+    med['notificationIds'] = novosIds;
+    med['baseId'] = baseId;
+
+    await box.putAt(index, med);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -264,16 +260,6 @@ Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
                           return false;
                         }).toList();
 
-                        if (!_inicializado) {
-                          _cardsAtivos = Set<int>.from(
-                            List.generate(
-                              medicamentosValidos.length,
-                              (index) => index,
-                            ),
-                          );
-                          _inicializado = true;
-                        }
-
                         if (box.isEmpty) {
                           return const Center(
                             child: Text(
@@ -297,7 +283,7 @@ Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
                             );
 
                             return Card(
-                              color: _cardsAtivos.contains(i)
+                              color: (med['ativo'] == true)
                                   ? Colors.blue.shade50
                                   : Colors.white,
                               shape: RoundedRectangleBorder(
@@ -320,22 +306,34 @@ Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
                                       : 'Sem horário definido',
                                 ),
                                 trailing: GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      if (_cardsAtivos.contains(i)) {
-                                        _cardsAtivos.remove(i);
-                                        _desativarNotificacoes(med);
-                                      } else {
-                                        _cardsAtivos.add(i);
-                                        _reativarNotificacoes(med);
-                                      }
-                                    });
+                                  onTap: () async {
+                                    final user =
+                                        FirebaseAuth.instance.currentUser;
+                                    final box = Hive.box(
+                                      'medicines_${user!.uid}',
+                                    );
+                                    final index = box.values.toList().indexOf(
+                                      med,
+                                    );
+
+                                    bool ativado = !(med['ativo'] == true);
+                                    med['ativo'] = ativado;
+
+                                    setState(() {});
+
+                                    if (ativado) {
+                                      _reativarNotificacoes(med);
+                                    } else {
+                                      _desativarNotificacoes(med);
+                                    }
+
+                                    await box.putAt(index, med);
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: _cardsAtivos.contains(i)
+                                      color: (med['ativo'] == true)
                                           ? Colors.blue
                                           : Colors.transparent,
                                       border: Border.all(
@@ -344,11 +342,11 @@ Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
                                       ),
                                     ),
                                     child: Icon(
-                                      _cardsAtivos.contains(i)
+                                      (med['ativo'] == true)
                                           ? Icons.notifications_active
                                           : Icons.notifications_off,
                                       size: 20,
-                                      color: _cardsAtivos.contains(i)
+                                      color: (med['ativo'] == true)
                                           ? Colors.white
                                           : Colors.blue,
                                     ),

@@ -112,6 +112,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                       'notificationIds': notificationIds,
                       'baseId': baseId,
                       'createdAt': DateTime.now().toIso8601String(),
+                      'ativo': true,
                     };
 
                     try {
