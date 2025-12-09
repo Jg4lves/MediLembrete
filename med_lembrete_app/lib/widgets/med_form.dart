@@ -196,6 +196,7 @@ class MedFormState extends State<MedForm> {
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
+                  // ignore: deprecated_member_use
                   value: _selectedType,
                   hint: Text(
                     "Selecione a forma",
