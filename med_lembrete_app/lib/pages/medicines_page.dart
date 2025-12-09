@@ -6,6 +6,7 @@ import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/pages/register_medicine.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class MedicinesPage extends StatefulWidget {
   const MedicinesPage({super.key});
@@ -280,8 +281,35 @@ class MedicinesPageState extends State<MedicinesPage> {
 
                                   IconButton(
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () =>
-                                        medicinesBox!.deleteAt(indexOriginal),
+                                    onPressed: () async {
+                                      final med = listaMedicamentos[i];
+
+                                      // Recupera a lista de IDs de notificação salva no Hive
+                                      final List<int> notifIds = List<int>.from(
+                                        med['notificationIds'] ?? [],
+                                      );
+
+                                      // Cancela as notificações agendadas
+                                      await NotificationService.cancelMultipleTasks(
+                                        notifIds,
+                                      );
+
+                                      // Remove do Hive
+                                      await medicinesBox!.deleteAt(
+                                        indexOriginal,
+                                      );
+
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            "Medicamento excluído e notificações canceladas.",
+                                          ),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),

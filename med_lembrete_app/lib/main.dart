@@ -9,22 +9,16 @@ import 'dart:io' show Platform;
 import 'package:workmanager/workmanager.dart';
 import 'package:med_lembrete_app/core/helper/background_callback.dart';
 
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   await NotificationService.init();
   await askNotificationPermission();
-  await Workmanager().initialize(
-    callbackDispatcher, 
-    isInDebugMode: true,
-  );
+  await Workmanager().initialize(callbackDispatcher, isInDebugMode: true);
 
   runApp(const MainApp());
 }
@@ -36,7 +30,8 @@ Future<void> askNotificationPermission() async {
 
   await plugin
       .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
+        AndroidFlutterLocalNotificationsPlugin
+      >()
       ?.requestNotificationsPermission();
 }
 
@@ -45,9 +40,6 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: LoginPage(),
-    );
+    return MaterialApp(debugShowCheckedModeBanner: false, home: LoginPage());
   }
 }

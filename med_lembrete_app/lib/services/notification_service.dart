@@ -19,7 +19,8 @@ class NotificationService {
 
     final android = _notif
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     await android?.createNotificationChannel(
       const AndroidNotificationChannel(
@@ -33,8 +34,7 @@ class NotificationService {
     await android?.requestNotificationsPermission();
   }
 
-  static Future<void> showNow(
-      int id, String title, String body) async {
+  static Future<void> showNow(int id, String title, String body) async {
     await _notif.show(
       id,
       title,
@@ -76,19 +76,22 @@ class NotificationService {
       "task_$id",
       "med_daily_notif",
       initialDelay: delay,
-      inputData: {
-        "id": id,
-        "title": title,
-        "body": body,
-      },
-      constraints: Constraints(
-        networkType: NetworkType.notRequired,
-      ),
+      inputData: {"id": id, "title": title, "body": body},
+      constraints: Constraints(networkType: NetworkType.notRequired),
     );
   }
 
-  static Future<void> cancelAll() async {
-    await Workmanager().cancelAll();
-    await _notif.cancelAll();
+  static Future<void> cancelTask(int id) async {
+    // Cancela a task no WorkManager
+    await Workmanager().cancelByUniqueName("task_$id");
+
+    // Cancela a notificação local
+    await _notif.cancel(id);
+  }
+
+  static Future<void> cancelMultipleTasks(List<int> ids) async {
+    for (final id in ids) {
+      await cancelTask(id);
+    }
   }
 }

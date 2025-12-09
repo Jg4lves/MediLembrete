@@ -6,6 +6,7 @@ import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -106,6 +107,46 @@ class HomePageState extends State<HomePage> {
       return null;
     }
   }
+
+  Future<void> _desativarNotificacoes(Map<String, dynamic> med) async {
+  final ids = List<int>.from(med['notificationIds'] ?? []);
+  await NotificationService.cancelMultipleTasks(ids);
+}
+
+Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
+  final horarios = List<String>.from(med['horarios'] ?? []);
+  final timestamp = DateTime.now().millisecondsSinceEpoch;
+  final int baseId = timestamp % 100000000;
+
+  List<int> novosIds = [];
+
+  for (var i = 0; i < horarios.length; i++) {
+    final partes = horarios[i].split(":");
+    final h = int.parse(partes[0]);
+    final m = int.parse(partes[1]);
+    final notifId = baseId + i;
+
+    novosIds.add(notifId);
+
+    await NotificationService.scheduleDaily(
+      id: notifId,
+      title: "💊 Hora do Remédio: ${med['nome']}",
+      body: "Dosagem: ${med['dosagem']}",
+      horario: TimeOfDay(hour: h, minute: m),
+    );
+  }
+
+  final user = FirebaseAuth.instance.currentUser;
+  final box = Hive.box('medicines_${user!.uid}');
+  final index = box.values.toList().indexOf(med);
+
+  med['notificationIds'] = novosIds;
+  med['baseId'] = baseId;
+
+  await box.putAt(index, med);
+}
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -283,8 +324,10 @@ class HomePageState extends State<HomePage> {
                                     setState(() {
                                       if (_cardsAtivos.contains(i)) {
                                         _cardsAtivos.remove(i);
+                                        _desativarNotificacoes(med);
                                       } else {
                                         _cardsAtivos.add(i);
+                                        _reativarNotificacoes(med);
                                       }
                                     });
                                   },
@@ -293,10 +336,8 @@ class HomePageState extends State<HomePage> {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: _cardsAtivos.contains(i)
-                                          ? Colors
-                                                .blue 
-                                          : Colors
-                                                .transparent, 
+                                          ? Colors.blue
+                                          : Colors.transparent,
                                       border: Border.all(
                                         color: Colors.blue,
                                         width: 2,
@@ -304,15 +345,12 @@ class HomePageState extends State<HomePage> {
                                     ),
                                     child: Icon(
                                       _cardsAtivos.contains(i)
-                                          ? Icons
-                                                .volume_up 
-                                          : Icons.volume_off, 
+                                          ? Icons.notifications_active
+                                          : Icons.notifications_off,
                                       size: 20,
                                       color: _cardsAtivos.contains(i)
-                                          ? Colors
-                                                .white
-                                          : Colors
-                                                .blue, 
+                                          ? Colors.white
+                                          : Colors.blue,
                                     ),
                                   ),
                                 ),

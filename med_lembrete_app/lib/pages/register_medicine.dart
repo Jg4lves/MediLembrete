@@ -97,7 +97,6 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                           body: "Dosagem: ${dados['dosagem']}",
                           horario: TimeOfDay(hour: hour, minute: minute),
                         );
-                        
                       } catch (e) {
                         debugPrint("❌ Erro ao agendar notificação $i: $e");
                       }
@@ -110,8 +109,8 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                       'dataFim': dados['dataFim'],
                       'usoContinuo': dados['usoContinuo'],
                       'horarios': horariosList,
-                      'notificationIds': notificationIds, 
-                      'baseId': baseId, 
+                      'notificationIds': notificationIds,
+                      'baseId': baseId,
                       'createdAt': DateTime.now().toIso8601String(),
                     };
 
@@ -129,7 +128,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                           SnackBar(
                             content: Text(
                               'Medicamento cadastrado com sucesso!\n'
-                              '${notificationIds.length} notificações agendadas.'
+                              '${notificationIds.length} notificações agendadas.',
                             ),
                             backgroundColor: Colors.green,
                             duration: const Duration(seconds: 3),

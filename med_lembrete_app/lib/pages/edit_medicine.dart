@@ -4,6 +4,7 @@ import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:med_lembrete_app/services/notification_service.dart';
 
 class EditMedicinePage extends StatefulWidget {
   final int index;
@@ -24,23 +25,57 @@ class EditMedicinePageState extends State<EditMedicinePage> {
     });
   }
 
-  void _salvarAlteracoes(Map<String, dynamic> dados) {
+  void _salvarAlteracoes(Map<String, dynamic> dados) async {
     final user = FirebaseAuth.instance.currentUser;
     final box = Hive.box('medicines_${user!.uid}');
 
-    final List horariosList = List.from(dados['horarios'] ?? []);
+    final antigo = widget.dados;
+
+    final oldNotifIds = List<int>.from(antigo['notificationIds'] ?? []);
+    await NotificationService.cancelMultipleTasks(oldNotifIds);
+
+    final List<String> horariosList = (dados['horarios'] as List)
+        .map((h) => h.toString())
+        .toList();
+
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final int baseId = timestamp % 100000000;
+
+    final List<int> newNotificationIds = [];
+
+    for (var i = 0; i < horariosList.length; i++) {
+      try {
+        final partes = horariosList[i].split(":");
+        final hour = int.parse(partes[0]);
+        final minute = int.parse(partes[1]);
+
+        final notifId = baseId + i;
+        newNotificationIds.add(notifId);
+
+        await NotificationService.scheduleDaily(
+          id: notifId,
+          title: "💊 Hora do Remédio: ${dados['nome']}",
+          body: "Dosagem: ${dados['dosagem']}",
+          horario: TimeOfDay(hour: hour, minute: minute),
+        );
+      } catch (e) {
+        debugPrint("❌ Erro ao reagendar notificação: $e");
+      }
+    }
 
     final Map<String, dynamic> objetoParaSalvar = {
       ...dados,
-      'horario': horariosList,
       'horarios': horariosList,
+      'notificationIds': newNotificationIds,
+      'baseId': baseId,
+      'updatedAt': DateTime.now().toIso8601String(),
     };
 
-    box.putAt(widget.index, objetoParaSalvar);
+    await box.putAt(widget.index, objetoParaSalvar);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Medicamento atualizado com sucesso!'),
+        content: Text('Medicamento atualizado e notificações reprogramadas!'),
         duration: Duration(seconds: 2),
       ),
     );
