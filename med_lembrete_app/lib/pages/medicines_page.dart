@@ -7,6 +7,7 @@ import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/pages/register_medicine.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:med_lembrete_app/services/notification_service.dart';
+import 'package:med_lembrete_app/data/repositories/medicine_repository.dart';
 
 class MedicinesPage extends StatefulWidget {
   const MedicinesPage({super.key});
@@ -37,12 +38,18 @@ class MedicinesPageState extends State<MedicinesPage> {
       return;
     }
 
-    final box = await Hive.openBox("medicines_${user.uid}");
+    final box = await MedicineRepository.openForUser(user.uid);
 
     setState(() {
       medicinesBox = box;
       _loading = false;
     });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
   }
 
   void _toggleSidebar() {
@@ -292,8 +299,13 @@ class MedicinesPageState extends State<MedicinesPage> {
                                         notifIds,
                                       );
 
-                                      await medicinesBox!.deleteAt(
+                                      final user =
+                                          FirebaseAuth.instance.currentUser;
+                                      if (user == null) return;
+                                      await MedicineRepository.delete(
+                                        user.uid,
                                         indexOriginal,
+                                        Map<String, dynamic>.from(med),
                                       );
 
                                       if (!mounted || !context.mounted) return;

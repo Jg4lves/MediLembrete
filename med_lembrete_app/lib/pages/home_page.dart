@@ -7,6 +7,7 @@ import 'package:med_lembrete_app/widgets/add_med_button.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:med_lembrete_app/services/notification_service.dart';
+import 'package:med_lembrete_app/data/repositories/medicine_repository.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -20,6 +21,19 @@ class HomePageState extends State<HomePage> {
   bool mostrandoBusca = false;
   String searchQuery = '';
   final TextEditingController searchController = TextEditingController();
+  late final Future<Box> _boxFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _boxFuture = _abrirBox();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   Future<Box> _abrirBox() async {
     final user = FirebaseAuth.instance.currentUser;
@@ -28,7 +42,7 @@ class HomePageState extends State<HomePage> {
       throw Exception("Usuário não logado");
     }
 
-    return Hive.openBox('medicines_${user.uid}');
+    return MedicineRepository.openForUser(user.uid);
   }
 
   void _toggleSidebar() {
@@ -61,7 +75,14 @@ class HomePageState extends State<HomePage> {
 
       final horas = int.tryParse(partes[0]);
       final minutos = int.tryParse(partes[1]);
-      if (horas == null || minutos == null) continue;
+      if (horas == null ||
+          minutos == null ||
+          horas < 0 ||
+          horas > 23 ||
+          minutos < 0 ||
+          minutos > 59) {
+        continue;
+      }
 
       final horario = TimeOfDay(hour: horas, minute: minutos);
 
@@ -75,6 +96,17 @@ class HomePageState extends State<HomePage> {
 
     if (proximo == null && listaHorarios.isNotEmpty) {
       final partes = listaHorarios.first.split(':');
+      if (partes.length != 2) return null;
+      final horas = int.tryParse(partes[0]);
+      final minutos = int.tryParse(partes[1]);
+      if (horas == null ||
+          minutos == null ||
+          horas < 0 ||
+          horas > 23 ||
+          minutos < 0 ||
+          minutos > 59) {
+        return null;
+      }
       return '${partes[0].padLeft(2, '0')}:${partes[1].padLeft(2, '0')}';
     }
 
@@ -100,7 +132,11 @@ class HomePageState extends State<HomePage> {
       final mes = int.parse(partes[1]);
       final ano = int.parse(partes[2]);
 
-      return DateTime(ano, mes, dia);
+      final result = DateTime(ano, mes, dia);
+      if (result.year != ano || result.month != mes || result.day != dia) {
+        return null;
+      }
+      return result;
     } catch (_) {
       return null;
     }
@@ -111,7 +147,10 @@ class HomePageState extends State<HomePage> {
     await NotificationService.cancelMultipleTasks(ids);
   }
 
-  Future<void> _reativarNotificacoes(Map<String, dynamic> med) async {
+  Future<void> _reativarNotificacoes(
+    Map<String, dynamic> med, {
+    required int index,
+  }) async {
     final horarios = List<String>.from(med['horarios'] ?? []);
     final timestamp = DateTime.now().millisecondsSinceEpoch;
     final int baseId = timestamp % 100000000;
@@ -120,8 +159,12 @@ class HomePageState extends State<HomePage> {
 
     for (var i = 0; i < horarios.length; i++) {
       final partes = horarios[i].split(":");
-      final h = int.parse(partes[0]);
-      final m = int.parse(partes[1]);
+      if (partes.length != 2) continue;
+      final h = int.tryParse(partes[0]);
+      final m = int.tryParse(partes[1]);
+      if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) {
+        continue;
+      }
       final notifId = baseId + i;
 
       novosIds.add(notifId);
@@ -135,19 +178,19 @@ class HomePageState extends State<HomePage> {
     }
 
     final user = FirebaseAuth.instance.currentUser;
-    final box = Hive.box('medicines_${user!.uid}');
-    final index = box.values.toList().indexOf(med);
+    if (user == null) return;
+    if (index < 0) return;
 
     med['notificationIds'] = novosIds;
     med['baseId'] = baseId;
 
-    await box.putAt(index, med);
+    await MedicineRepository.update(user.uid, index, med);
   }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-      future: _abrirBox(),
+      future: _boxFuture,
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           return const Scaffold(
@@ -210,7 +253,6 @@ class HomePageState extends State<HomePage> {
                             return false;
                           }
 
-                          final now = TimeOfDay.now();
                           final hoje = DateTime.now();
                           final horarios = med['horarios'];
 
@@ -218,46 +260,22 @@ class HomePageState extends State<HomePage> {
                           final fim = parseDate(med['dataFim']);
                           final usoContinuo = med['usoContinuo'] == true;
 
+                          final hojeSemHora = DateTime(
+                            hoje.year,
+                            hoje.month,
+                            hoje.day,
+                          );
                           if (!usoContinuo) {
-                            if (inicio != null && hoje.isBefore(inicio)) {
+                            if (inicio != null &&
+                                hojeSemHora.isBefore(inicio)) {
                               return false;
                             }
-                            if (fim != null && hoje.isAfter(fim)) {
+                            if (fim != null && hojeSemHora.isAfter(fim)) {
                               return false;
                             }
                           }
 
-                          if (horarios == null) return false;
-
-                          List<String> lista;
-                          if (horarios is String) {
-                            lista = [horarios];
-                          } else if (horarios is List) {
-                            lista = horarios.map((h) => h.toString()).toList();
-                          } else {
-                            return false;
-                          }
-
-                          for (final h in lista) {
-                            final partes = h.split(':');
-                            final horas = int.tryParse(partes[0]);
-                            final minutos = int.tryParse(partes[1]);
-
-                            if (horas == null || minutos == null) continue;
-
-                            final horario = TimeOfDay(
-                              hour: horas,
-                              minute: minutos,
-                            );
-
-                            if ((horario.hour > now.hour) ||
-                                (horario.hour == now.hour &&
-                                    horario.minute >= now.minute)) {
-                              return true;
-                            }
-                          }
-
-                          return false;
+                          return horarios is String || horarios is List;
                         }).toList();
 
                         if (box.isEmpty) {
@@ -309,25 +327,34 @@ class HomePageState extends State<HomePage> {
                                   onTap: () async {
                                     final user =
                                         FirebaseAuth.instance.currentUser;
+                                    if (user == null) return;
                                     final box = Hive.box(
-                                      'medicines_${user!.uid}',
+                                      'medicines_${user.uid}',
                                     );
                                     final index = box.values.toList().indexOf(
                                       med,
                                     );
 
-                                    bool ativado = !(med['ativo'] == true);
-                                    med['ativo'] = ativado;
+                                    final medicamento =
+                                        Map<String, dynamic>.from(med)
+                                          ..['ativo'] = !(med['ativo'] == true);
 
-                                    setState(() {});
-
-                                    if (ativado) {
-                                      _reativarNotificacoes(med);
+                                    if (medicamento['ativo'] == true) {
+                                      await _reativarNotificacoes(
+                                        medicamento,
+                                        index: index,
+                                      );
                                     } else {
-                                      _desativarNotificacoes(med);
+                                      await _desativarNotificacoes(medicamento);
+                                      if (index >= 0) {
+                                        await MedicineRepository.update(
+                                          user.uid,
+                                          index,
+                                          medicamento,
+                                        );
+                                      }
                                     }
-
-                                    await box.putAt(index, med);
+                                    if (mounted) setState(() {});
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.all(8),

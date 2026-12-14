@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:med_lembrete_app/services/notification_service.dart';
+import 'package:med_lembrete_app/data/repositories/medicine_repository.dart';
 
 class EditMedicinePage extends StatefulWidget {
   final int index;
@@ -27,7 +27,7 @@ class EditMedicinePageState extends State<EditMedicinePage> {
 
   void _salvarAlteracoes(Map<String, dynamic> dados) async {
     final user = FirebaseAuth.instance.currentUser;
-    final box = Hive.box('medicines_${user!.uid}');
+    if (user == null) return;
 
     final antigo = widget.dados;
 
@@ -43,7 +43,7 @@ class EditMedicinePageState extends State<EditMedicinePage> {
 
     final List<int> newNotificationIds = [];
 
-    for (var i = 0; i < horariosList.length; i++) {
+    for (var i = 0; antigo['ativo'] != false && i < horariosList.length; i++) {
       try {
         final partes = horariosList[i].split(":");
         final hour = int.parse(partes[0]);
@@ -64,6 +64,7 @@ class EditMedicinePageState extends State<EditMedicinePage> {
     }
 
     final Map<String, dynamic> objetoParaSalvar = {
+      ...antigo,
       ...dados,
       'horarios': horariosList,
       'notificationIds': newNotificationIds,
@@ -71,7 +72,7 @@ class EditMedicinePageState extends State<EditMedicinePage> {
       'updatedAt': DateTime.now().toIso8601String(),
     };
 
-    await box.putAt(widget.index, objetoParaSalvar);
+    await MedicineRepository.update(user.uid, widget.index, objetoParaSalvar);
 
     if (!mounted) return;
 

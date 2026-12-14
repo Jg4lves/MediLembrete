@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:med_lembrete_app/widgets/med_form.dart';
 import 'package:med_lembrete_app/widgets/sidebar.dart';
 import 'package:med_lembrete_app/widgets/header.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:med_lembrete_app/services/notification_service.dart';
+import 'package:med_lembrete_app/data/repositories/medicine_repository.dart';
 
 class RegisterMedicinePage extends StatefulWidget {
   const RegisterMedicinePage({super.key});
@@ -16,20 +15,6 @@ class RegisterMedicinePage extends StatefulWidget {
 
 class RegisterMedicinePageState extends State<RegisterMedicinePage> {
   bool _isSidebarVisible = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _abrirHiveDoUsuario();
-  }
-
-  Future<void> _abrirHiveDoUsuario() async {
-    final user = FirebaseAuth.instance.currentUser;
-
-    if (user != null) {
-      await Hive.openBox("medicines_${user.uid}");
-    }
-  }
 
   void _toggleSidebar() {
     setState(() {
@@ -70,8 +55,6 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                       );
                       return;
                     }
-
-                    final box = Hive.box("medicines_${user.uid}");
 
                     final List<String> horariosList =
                         (dados['horarios'] as List)
@@ -116,12 +99,7 @@ class RegisterMedicinePageState extends State<RegisterMedicinePage> {
                     };
 
                     try {
-                      await box.add(medicamento);
-                      await FirebaseFirestore.instance
-                          .collection("users")
-                          .doc(user.uid)
-                          .collection("medicines")
-                          .add(medicamento);
+                      await MedicineRepository.add(user.uid, medicamento);
 
                       if (context.mounted) {
                         Navigator.pop(context);
