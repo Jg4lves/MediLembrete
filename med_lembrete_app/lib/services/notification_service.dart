@@ -2,91 +2,119 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:workmanager/workmanager.dart';
 
+/// Owns notification setup and scheduling so medicine screens do not need to
+/// know about platform-specific notification details.
 class NotificationService {
-  static final FlutterLocalNotificationsPlugin _notif =
+  NotificationService._();
+
+  static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
+  static const String _channelId = 'medicines_channel';
+  static const String _channelName = 'Lembretes de medicamentos';
+  static const String _channelDescription =
+      'Notificações nos horários cadastrados para os medicamentos.';
+  static bool _initialized = false;
+
   static Future<void> init() async {
+    if (_initialized) return;
+
     tz.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-    const settings = InitializationSettings(android: androidInit);
+    const settings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(),
+    );
+    await _plugin.initialize(settings);
 
-    await _notif.initialize(settings);
-
-    final android = _notif
+    final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
-
     await android?.createNotificationChannel(
       const AndroidNotificationChannel(
-        'medicines_channel',
-        'Medicines Notifications',
-        description: 'Notificações de medicamentos',
+        _channelId,
+        _channelName,
+        description: _channelDescription,
         importance: Importance.high,
       ),
     );
-
     await android?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+
+    _initialized = true;
   }
 
   static Future<void> showNow(int id, String title, String body) async {
-    await _notif.show(
+    await init();
+    await _plugin.show(
       id,
       title,
       body,
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'medicines_channel',
-          'Medicines Notifications',
+          _channelId,
+          _channelName,
+          channelDescription: _channelDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
+        iOS: DarwinNotificationDetails(),
       ),
     );
   }
 
+  /// Schedules a recurring daily reminder at the selected local clock time.
   static Future<void> scheduleDaily({
     required int id,
     required String title,
     required String body,
     required TimeOfDay horario,
   }) async {
-    final now = DateTime.now();
-
-    DateTime schedule = DateTime(
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(
+      tz.local,
       now.year,
       now.month,
       now.day,
       horario.hour,
       horario.minute,
     );
-
-    if (schedule.isBefore(now)) {
-      schedule = schedule.add(const Duration(days: 1));
+    if (!scheduled.isAfter(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
     }
 
-    final delay = schedule.difference(now);
-
-    await Workmanager().registerOneOffTask(
-      "task_$id",
-      "med_daily_notif",
-      initialDelay: delay,
-      inputData: {"id": id, "title": title, "body": body},
-      constraints: Constraints(networkType: NetworkType.notRequired),
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      scheduled,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          _channelName,
+          channelDescription: _channelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 
   static Future<void> cancelTask(int id) async {
-    // Cancela a task no WorkManager
-    await Workmanager().cancelByUniqueName("task_$id");
-
-    // Cancela a notificação local
-    await _notif.cancel(id);
+    await _plugin.cancel(id);
   }
 
   static Future<void> cancelMultipleTasks(List<int> ids) async {

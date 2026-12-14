@@ -4,10 +4,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:med_lembrete_app/pages/login_page.dart';
 import 'package:med_lembrete_app/services/notification_service.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'dart:io' show Platform;
-import 'package:workmanager/workmanager.dart';
-import 'package:med_lembrete_app/core/helper/background_callback.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,22 +13,8 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   await NotificationService.init();
-  await askNotificationPermission();
-  await Workmanager().initialize(callbackDispatcher);
 
   runApp(const MainApp());
-}
-
-Future<void> askNotificationPermission() async {
-  if (!Platform.isAndroid) return;
-
-  final plugin = FlutterLocalNotificationsPlugin();
-
-  await plugin
-      .resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin
-      >()
-      ?.requestNotificationsPermission();
 }
 
 class MainApp extends StatelessWidget {
